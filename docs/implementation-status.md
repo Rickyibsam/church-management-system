@@ -475,3 +475,9 @@ GitHub TypeScript/Vite production builds and selected SQL safety checks have bee
 - Hardened church reactivation so every saved user account and membership restoration result is checked rather than silently ignored.
 - If any user state fails to restore, the church-level access status is still made explicit, a partial audit event records restored/failed user counts and failed user IDs, and the Support Owner receives a visible error directing them to the audit history.
 - Deployed `support-portal-auth` version 35 (ACTIVE). Runtime failure-injection remains for the final acceptance phase.
+
+
+## Platform foreign-key indexing — 30 November 2026
+- Re-ran the Supabase Performance Advisor after adding the Support Owner audit and platform operations tables. It identified 11 missing FK indexes across backup history, schedules, platform module mapping, support messages and Support Owner audit history.
+- Added all 11 covering indexes in migration `20261130174500_index_platform_foreign_keys.sql` and applied it to the selected Supabase project.
+- Re-ran the Performance Advisor: the unindexed-foreign-key finding is now absent. Remaining notices are unused indexes, expected because the project has only a small amount of operational test data; indexes are retained for expected production access paths.
