@@ -189,6 +189,36 @@ Deno.serve(async (req) => {
   const auth = await requireOwner();
   if (auth.error || !auth.user) return reply({ error: auth.error }, 403);
 
+  async function writeSupportAudit(input: {
+    action: string; churchId?: string | null; targetUserId?: string | null;
+    targetLabel?: string | null; outcome?: "success" | "partial" | "failed";
+    details?: Record<string, unknown>;
+  }) {
+    const { error } = await admin.from("platform_support_audit_logs").insert({
+      actor_user_id: auth.user!.id,
+      actor_username: auth.account?.username ?? "Support Owner",
+      action: input.action,
+      church_id: input.churchId ?? null,
+      target_user_id: input.targetUserId ?? null,
+      target_label: input.targetLabel ?? null,
+      outcome: input.outcome ?? "success",
+      details: input.details ?? {}
+    });
+    if (error) throw new Error("The operation was completed, but its audit record could not be saved. Contact platform support.");
+  }
+
+  if (action === "support_audit_history") {
+    const churchId = body.churchId?.trim();
+    const limit = Math.min(200, Math.max(1, Number((body as Record<string, unknown>).limit ?? 100)));
+    let query = admin.from("platform_support_audit_logs")
+      .select("id,actor_username,action,church_id,target_user_id,target_label,outcome,details,created_at")
+      .order("created_at", { ascending: false }).limit(limit);
+    if (churchId) query = query.eq("church_id", churchId);
+    const { data, error } = await query;
+    if (error) return reply({ error: "Unable to load Support Owner audit history." }, 500);
+    return reply({ auditLogs: data ?? [] });
+  }
+
   if (action === "demo_requests") {
     const { data, error } = await admin.from("platform_support_messages")
       .select("id,church_id,sender_user_id,sender_label,direction,message_kind,body,attachment_name,attachment_mime_type,attachment_size_bytes,is_read,created_at")
@@ -298,7 +328,10 @@ Deno.serve(async (req) => {
         admin.from("church_login_accounts").update({ is_active: false }).eq("church_id", churchId),
         admin.from("church_members").update({ status: "suspended" }).eq("church_id", churchId).eq("status", "active")
       ]);
-      if (accountUpdate.error || memberUpdate.error) return reply({ error: "Church access was recorded, but some user statuses could not be updated. Retry or inspect the audit state." }, 500);
+      if (accountUpdate.error || memberUpdate.error) {
+        await writeSupportAudit({ action: "church_access_suspend", churchId, outcome: "partial", details: { accountUpdateFailed: Boolean(accountUpdate.error), membershipUpdateFailed: Boolean(memberUpdate.error) } });
+        return reply({ error: "Church access was recorded, but some user statuses could not be updated. Review Support Owner audit history." }, 500);
+      }
     } else {
       const states = Array.isArray(existing?.suspended_user_state) ? existing.suspended_user_state : [];
       for (const state of states) {
@@ -310,6 +343,7 @@ Deno.serve(async (req) => {
       }, { onConflict: "church_id" });
       if (error) return reply({ error: "Unable to reactivate church access." }, 500);
     }
+    await writeSupportAudit({ action: status === "suspended" ? "church_access_suspend" : "church_access_reactivate", churchId, details: { previousStatus: existing?.access_status ?? "active", newStatus: status } });
     return reply({ message: status === "suspended" ? "Church access suspended. Its saved account states can be restored when reactivated." : "Church access reactivated using its saved account states." });
   }
 
@@ -324,6 +358,7 @@ Deno.serve(async (req) => {
     if (targetError || !target) return reply({ error: "The selected user does not belong to this church." }, 404);
     const { error: updateError } = await admin.auth.admin.updateUserById(targetUserId, { password: newPassword });
     if (updateError) return reply({ error: "Password update failed. Please try again." }, 400);
+    await writeSupportAudit({ action: "user_password_set", churchId, targetUserId, targetLabel: target.username });
     return reply({ message: "New password saved for " + target.username + ". The user can now sign in with this password." });
   }
 
@@ -336,6 +371,7 @@ Deno.serve(async (req) => {
     const newPassword = temporaryPassword();
     const { error } = await admin.auth.admin.updateUserById(targetUserId, { password: newPassword });
     if (error) return reply({ error: "Password reset failed. Please try again." }, 400);
+    await writeSupportAudit({ action: "user_password_reset", churchId, targetUserId, targetLabel: target.username, details: { credentialIssued: true, credentialStored: false } });
     return reply({ message: "Password reset successfully. Copy this temporary password now; it will not be shown again.", username: target.username, temporaryPassword: newPassword });
   }
 
@@ -359,6 +395,7 @@ Deno.serve(async (req) => {
       if (error) { failedUsers.push(account.username); continue; }
       credentials.push({ username: account.username, temporaryPassword: password });
     }
+    await writeSupportAudit({ action: "bulk_user_password_reset", churchId, outcome: failedUsers.length ? "partial" : "success", details: { succeededCount: credentials.length, failedCount: failedUsers.length, failedUsernames: failedUsers.slice(0, 100), credentialsStored: false } });
     return reply({
       message: failedUsers.length
         ? "Passwords reset for " + credentials.length + " users. Some accounts failed: " + failedUsers.join(", ") + ". Copy the generated credentials now."
@@ -380,6 +417,7 @@ Deno.serve(async (req) => {
       billing_cycle: billingCycle, updated_by: auth.user.id, updated_at: new Date().toISOString()
     }, { onConflict: "church_id" });
     if (error) return reply({ error: "Unable to save church plan." }, 500);
+    await writeSupportAudit({ action: "church_plan_updated", churchId, details: { planName: planName.slice(0, 60), monthlyFee, currencyCode, billingCycle } });
     return reply({ message: "Church plan and fee saved." });
   }
 
@@ -398,6 +436,7 @@ Deno.serve(async (req) => {
       next_run_at: new Date(Date.now() + 60000).toISOString(), updated_by: auth.user.id, updated_at: new Date().toISOString()
     }, { onConflict: "church_id" });
     if (error) return reply({ error: "Unable to save backup schedule." }, 500);
+    await writeSupportAudit({ action: "backup_schedule_updated", churchId, details: { frequency, runTime, timezone, retentionCount } });
     return reply({ message: "Backup schedule saved. Automatic execution will be enabled after the backup worker is deployed and verified." });
   }
 
@@ -439,6 +478,7 @@ Deno.serve(async (req) => {
         rows_upserted: restored.rows_upserted ?? 0, storage_files_restored: storageCount,
         completed_at: new Date().toISOString()
       }).eq("id", restoreRun.id);
+      await writeSupportAudit({ action: "church_backup_restored", churchId: backup.church_id, details: { backupRunId: backup.id, restoreRunId: restoreRun.id, tablesRestored: restored.tables_restored ?? 0, rowsUpserted: restored.rows_upserted ?? 0, storageFilesRestored: storageCount } });
       return reply({
         message: "Merge restore completed. Existing rows were restored and missing rows were re-created; records created after this backup were not deleted. Authentication passwords are not stored in backups and must be reset separately.",
         summary: { ...restored, storage_files_restored: storageCount }
