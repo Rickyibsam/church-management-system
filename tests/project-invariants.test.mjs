@@ -8,13 +8,13 @@ const read = (path) => readFileSync(join(process.cwd(), path), "utf8");
 test("all navigation keys are typed and have an access rule or an explicit public-member exception", () => {
   const app = read("src/App.tsx");
   const types = read("src/types.ts");
-  const navBlock = app.match(/const nav:[\\s\\S]*?=\\s*\\[([\\s\\S]*?)\\];/);
+  const navBlock = app.match(/const nav:[\s\S]*?=\s*\[([\s\S]*?)\];/);
   assert.ok(navBlock, "main navigation declaration exists");
-  const navKeys = [...navBlock[1].matchAll(/key:\\s*"([^"]+)"/g)].map((match) => match[1]);
+  const navKeys = [...navBlock[1].matchAll(/key:\s*"([^"]+)"/g)].map((match) => match[1]);
   const typeKeys = [...types.matchAll(/"([A-Za-z][A-Za-z0-9]*)"/g)].map((match) => match[1]);
-  const permissionBlock = app.match(/const moduleChecks:[\\s\\S]*?=\\s*\\{([\\s\\S]*?)\\};/);
+  const permissionBlock = app.match(/const moduleChecks:[\s\S]*?=\s*\{([\s\S]*?)\};/);
   assert.ok(permissionBlock, "per-user module permission map exists");
-  const checkedKeys = [...permissionBlock[1].matchAll(/^\\s*([A-Za-z][A-Za-z0-9]*):\\s*\\[/gm)].map((match) => match[1]);
+  const checkedKeys = [...permissionBlock[1].matchAll(/^\s*([A-Za-z][A-Za-z0-9]*):\s*\[/gm)].map((match) => match[1]);
   const exceptions = new Set(["dashboard", "team", "settings", "notifications", "support"]);
   for (const key of navKeys) {
     assert.ok(typeKeys.includes(key), `ModuleKey must include ${key}`);
@@ -24,13 +24,13 @@ test("all navigation keys are typed and have an access rule or an explicit publi
 
 test("church backup export and transactional restore use exactly the same table set", () => {
   const backup = read("src/components/ChurchDataBackup.tsx");
-  const backupBlock = backup.match(/const BACKUP_TABLES = \\[([\\s\\S]*?)\\] as const/);
+  const backupBlock = backup.match(/const BACKUP_TABLES = \[([\s\S]*?)\] as const/);
   assert.ok(backupBlock, "backup table list exists");
   const exported = [...backupBlock[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
   const migrationName = readdirSync("supabase/migrations").find((name) => name.endsWith("_include_donation_types_in_church_backup_restore.sql"));
   assert.ok(migrationName, "version 5 restore allowlist migration exists");
   const restore = read(join("supabase/migrations", migrationName));
-  const restoreBlock = restore.match(/v_order text\\[\\]:=array\\[([\\s\\S]*?)\\];/);
+  const restoreBlock = restore.match(/v_order text\[\]:=array\[([\s\S]*?)\];/);
   assert.ok(restoreBlock, "transactional restore table order exists");
   const restored = [...restoreBlock[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
   assert.equal(new Set(exported).size, exported.length, "backup table list contains no duplicates");
@@ -40,10 +40,10 @@ test("church backup export and transactional restore use exactly the same table 
 
 test("staff onboarding stays email-free and validates church role and branch server-side", () => {
   const fn = read("supabase/functions/create-church-user/index.ts");
-  assert.match(fn, /auth\\.getUser\\(\\)/);
+  assert.match(fn, /auth\.getUser\(\)/);
   assert.match(fn, /church_members/);
-  assert.match(fn, /callerMembership\\.role/);
-  assert.match(fn, /login\\.church360\\.invalid/);
+  assert.match(fn, /callerMembership\.role/);
+  assert.match(fn, /login\.church360\.invalid/);
   assert.match(fn, /Only the Church Owner can create another administrator/);
   assert.match(fn, /Branch Administrators can create only/);
   assert.match(fn, /audit_logs/);
@@ -72,7 +72,7 @@ test("Donation Types UI follows create, edit and delete action permissions", () 
 test("migration files are uniquely versioned and use the Supabase migration naming format", () => {
   const files = readdirSync("supabase/migrations").filter((name) => name.endsWith(".sql"));
   const versions = files.map((name) => {
-    assert.match(name, /^\\d{14}_[a-z0-9_]+\\.sql$/);
+    assert.match(name, /^\d{14}_[a-z0-9_]+\.sql$/);
     return name.slice(0, 14);
   });
   assert.equal(new Set(versions).size, versions.length, "migration versions must be unique");
