@@ -98,6 +98,7 @@ export default function TeamManagement({churchId}:{churchId:string|null}){
  }
  function defaultAllowed(role:string,moduleKey:string,actionKey:string){
   if(role==="owner"||role==="admin")return true;
+  if(role==="branch_admin")return ["members","families","family_relationships","member_documents","certificates","certificate_documents","attendance","services","events","ministries","assets","inventory"].includes(moduleKey)&&["view","create","edit","delete","approve","issue"].includes(actionKey);
   const basic=["view","create","edit"].includes(actionKey);
   const deleteAction=actionKey==="delete";
   const approveAction=actionKey==="approve";
