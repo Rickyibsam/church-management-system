@@ -544,3 +544,5 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Added explicit create/edit/delete permission checks to the Donation Types screen. The UI now follows the same `donations` action permissions enforced by its RLS policies, including activation/deactivation and removal controls.
 
 - Corrected the permission editor's Branch Administrator default display to match the database helper: all six actions are available only across the assigned branch's permitted people, certificate, attendance, ministry, asset and inventory modules.
+
+- Expanded church audit coverage to chart of accounts, journal entries/lines, budgets, pledges/allocations, bank reconciliation, inventory, donation types, asset maintenance and depreciation. The audit trigger skips backup-restore transactions so restoring a snapshot does not generate duplicate audit entries; Support Owner restore history remains recorded separately.
