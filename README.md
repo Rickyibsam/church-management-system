@@ -57,9 +57,9 @@ The current database remains on the selected Supabase project. Cloudflare hosts 
 
 Do not place a database password or service-role key in frontend environment variables.
 
-## Supabase invitation setup
+## Staff account onboarding
 
-The `invite-church-member` Edge Function is deployed with JWT verification enabled. Before using real email invitations, configure a verified SMTP sender in Supabase Auth (**Authentication → Emails → SMTP Settings**), add the deployed application URL under **Authentication → URL Configuration** (Site URL and allowed redirect URLs), and set the Edge Function secrets `APP_ALLOWED_ORIGIN` to the exact deployed application origin (scheme + host, no trailing slash) and `APP_REDIRECT_URL` to the allowed invitation landing URL. The function rejects requests until the exact origin is configured. Never put SMTP passwords or service-role keys in GitHub or frontend build variables. The function uses the platform-provided Supabase URL, anon key and service-role key at runtime; no service-role key belongs in this repository.
+Staff onboarding is username/password-based in Team Management. The `create-church-user` Edge Function creates an internal Auth identity and a church-scoped login account; staff do not need individual email addresses or email confirmation. Users sign in with Church ID + username + password. The church's single official email is required only when the Support Owner registers the church. SMTP is not required for this staff account flow. The legacy email-invitation endpoint is disabled; do not configure SMTP just to create staff accounts.
 
 ## Current implementation status
 
