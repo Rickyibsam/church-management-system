@@ -264,6 +264,7 @@ Deno.serve(async (req) => {
       attachment_mime_type: mimeType || null, attachment_size_bytes: size || null, is_read: false
     });
     if (error) return reply({ error: "Unable to save the support reply." }, 500);
+    await writeSupportAudit({ action: "support_reply_sent", churchId, targetLabel: "Church support conversation", details: { messageKind: body.messageKind === "voice" ? "voice" : "text", hasAttachment: Boolean(path) } });
     return reply({ message: "Support reply sent and saved." });
   }
 
@@ -486,6 +487,7 @@ Deno.serve(async (req) => {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Restore failed.";
       await admin.from("platform_backup_restore_runs").update({ status: "failed", error_message: message, completed_at: new Date().toISOString() }).eq("id", restoreRun.id);
+      try { await writeSupportAudit({ action: "church_backup_restore_failed", churchId: backup.church_id, outcome: "failed", details: { backupRunId: backup.id, restoreRunId: restoreRun.id, error: message.slice(0, 500) } }); } catch { /* Preserve the restore failure response if audit storage is unavailable. */ }
       return reply({ error: message }, 400);
     }
   }
@@ -515,8 +517,10 @@ Deno.serve(async (req) => {
   if (action === "mark_message_read") {
     const id = body.targetUserId;
     if (!id) return reply({ error: "Message ID is required." }, 400);
+    const { data: message } = await admin.from("platform_support_messages").select("church_id,sender_label,message_kind").eq("id", id).maybeSingle();
     const { error } = await admin.from("platform_support_messages").update({ is_read: true, read_at: new Date().toISOString() }).eq("id", id);
     if (error) return reply({ error: "Unable to update message status." }, 500);
+    await writeSupportAudit({ action: "support_message_marked_read", churchId: message?.church_id ?? null, targetLabel: message?.sender_label ?? "Support message", details: { messageId: id, messageKind: message?.message_kind ?? "unknown" } });
     return reply({ message: "Message marked as read." });
   }
 
