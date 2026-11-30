@@ -151,11 +151,13 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 
 ## Database migration reproducibility and Auth hardening
 - Create a clean Supabase test project and apply every committed migration in timestamp order; verify all required tables, constraints, functions, triggers, RLS policies, storage buckets and cron jobs are recreated.
-- Recover and commit the 11 currently missing migration SQL sources before treating the clean-room migration test as passed.
-- Confirm every migration file's 14-digit version and name exactly matches the corresponding `supabase_migrations.schema_migrations` entry.
+- The 11 previously missing migration SQL sources have now been reconstructed and committed. Apply all 121 migrations to a clean Supabase test project in timestamp order and compare the resulting schema, functions, triggers, RLS policies, storage buckets and indexes with the live project.
+- Confirm all 121 migration files' 14-digit versions and names exactly match the corresponding `supabase_migrations.schema_migrations` entries.
 - Enable Supabase Auth leaked-password protection in project settings and verify known compromised passwords are rejected.
 - Review the `pg_net` extension schema warning and move it only if the scheduled backup cron job can be migrated safely and its HTTP calls remain successful.
 - Confirm public QR verification remains anonymous-accessible but exposes only the approved minimal certificate fields.
 - Directly call every authenticated SECURITY DEFINER RPC with users lacking the required module permission, approval permission or branch access; verify all unauthorized attempts are rejected.
 
 - Verify the service role has no UPDATE/DELETE table privileges. In an isolated database-owner test session, attempt UPDATE/DELETE and verify the append-only trigger rejects the mutation and the original event remains unchanged.
+
+- Configure the five-minute `platform-backup-worker` pg_cron HTTP job in the clean test project using that project's own URL and publishable key; verify the worker authenticates with its database-stored private job token and never uses the service-role key in the cron command.
