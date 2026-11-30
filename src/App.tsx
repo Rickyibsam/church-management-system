@@ -180,7 +180,87 @@ function App() {
     return () => { alive = false; };
   }, [userEmail]);
 
-  const availableNav = nav.filter(item => enabledModuleKeys === null || enabledModuleKeys.includes(item.key));
+  const [permittedModuleKeys, setPermittedModuleKeys] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    async function loadModulePermissions() {
+      if (!supabase || !churchId || !userEmail) {
+        setPermittedModuleKeys(null);
+        return;
+      }
+      const { data: membership, error: membershipError } = await supabase
+        .from("church_members")
+        .select("role,status")
+        .eq("church_id", churchId)
+        .eq("status", "active")
+        .maybeSingle();
+      if (!alive) return;
+      if (membershipError || !membership) {
+        setPermittedModuleKeys(["dashboard"]);
+        return;
+      }
+
+      const role = String(membership.role);
+      const moduleChecks: Record<string, string[]> = {
+        churches: ["branches"],
+        members: ["members"],
+        families: ["families"],
+        certificates: ["certificates"],
+        documents: ["certificate_documents", "certificates"],
+        attendance: ["attendance"],
+        ministries: ["ministries"],
+        events: ["events"],
+        pastoral: ["pastoral"],
+        finance: ["finance", "accounts", "expenses", "budgets"],
+        donations: ["donations"],
+        donationTypes: ["donations"],
+        assets: ["assets", "inventory"]
+      };
+      const permissionEntries = await Promise.all(
+        Object.entries(moduleChecks).map(async ([navKey, moduleKeys]) => {
+          const checks = await Promise.all(moduleKeys.map(moduleKey =>
+            supabase!.rpc("can_church_action", {
+              p_church_id: churchId,
+              p_module_key: moduleKey,
+              p_action_key: "view"
+            })
+          ));
+          return [navKey, checks.some(result => !result.error && result.data === true)] as const;
+        })
+      );
+      if (!alive) return;
+      const allowed = new Set<string>(["dashboard", "notifications", "support"]);
+      for (const [key, value] of permissionEntries) if (value) allowed.add(key);
+
+      if (["owner", "admin", "branch_admin"].includes(role)) allowed.add("team");
+      if (["owner", "admin"].includes(role)) allowed.add("settings");
+
+      const reportModules = ["members", "families", "certificates", "attendance", "finance", "donations", "assets", "inventory", "pastoral", "events"];
+      const reportChecks = await Promise.all(reportModules.map(moduleKey =>
+        supabase!.rpc("can_church_action", {
+          p_church_id: churchId,
+          p_module_key: moduleKey,
+          p_action_key: "view"
+        })
+      ));
+      if (reportChecks.some(result => !result.error && result.data === true)) allowed.add("reports");
+      setPermittedModuleKeys([...allowed]);
+    }
+    void loadModulePermissions();
+    return () => { alive = false; };
+  }, [churchId, userEmail]);
+
+  const availableNav = nav.filter(item =>
+    (enabledModuleKeys === null || enabledModuleKeys.includes(item.key)) &&
+    (permittedModuleKeys === null || permittedModuleKeys.includes(item.key))
+  );
+  useEffect(() => {
+    if (permittedModuleKeys === null) return;
+    if (!availableNav.some(item => item.key === active)) {
+      setActive(availableNav[0]?.key ?? "dashboard");
+    }
+  }, [permittedModuleKeys, enabledModuleKeys, active]);
   const activeItem = availableNav.find(item => item.key === active) ?? availableNav[0] ?? nav[0];
   const grouped = useMemo(() => availableNav.reduce<Record<string, typeof nav>>((acc, item) => {
     (acc[item.group] ??= []).push(item); return acc;
