@@ -147,3 +147,13 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Verify unbalanced entries, inactive accounts, cross-church accounts and out-of-branch assets remain rejected.
 
 - Suspend and reactivate a test church; inject an account or membership update failure and verify the portal reports a partial recovery and writes a partial audit event rather than claiming every account was restored.
+
+
+## Database migration reproducibility and Auth hardening
+- Create a clean Supabase test project and apply every committed migration in timestamp order; verify all required tables, constraints, functions, triggers, RLS policies, storage buckets and cron jobs are recreated.
+- Recover and commit the 11 currently missing migration SQL sources before treating the clean-room migration test as passed.
+- Confirm every migration file's 14-digit version and name exactly matches the corresponding `supabase_migrations.schema_migrations` entry.
+- Enable Supabase Auth leaked-password protection in project settings and verify known compromised passwords are rejected.
+- Review the `pg_net` extension schema warning and move it only if the scheduled backup cron job can be migrated safely and its HTTP calls remain successful.
+- Confirm public QR verification remains anonymous-accessible but exposes only the approved minimal certificate fields.
+- Directly call every authenticated SECURITY DEFINER RPC with users lacking the required module permission, approval permission or branch access; verify all unauthorized attempts are rejected.
