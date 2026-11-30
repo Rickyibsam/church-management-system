@@ -622,7 +622,7 @@ function FamilyMembersPanel({churchId,familyId,familyName,familyCode,refresh,can
     const fullName=[person.first_name,person.middle_name,person.last_name].filter(Boolean).join(" ");
     const relationship=String(item.relationship??"member").replaceAll("_"," ");
     return <article className="family-tree-node" key={String(item.id)}>
-      <div className="family-tree-node-top"><span className="family-tree-avatar">{fullName.trim().charAt(0).toUpperCase()||"M"}</span><div><b>{fullName||"Unnamed member"}</b><small>{String(person.member_number??"—")}</small></div>{item.is_primary_contact&&<span className="family-tree-contact">Primary contact</span>}</div>
+      <div className="family-tree-node-top"><span className="family-tree-avatar">{fullName.trim().charAt(0).toUpperCase()||"M"}</span><div><b>{fullName||"Unnamed member"}</b><small>{String(person.member_number??"—")}</small></div>{item.is_primary_contact===true&&<span className="family-tree-contact">Primary contact</span>}</div>
       <div className="family-tree-meta"><span>{relationship}</span><span>{String(person.gender??"—")}</span><span>{person.date_of_birth?String(person.date_of_birth):"Date of birth not set"}</span></div>
       <small className="family-tree-status">{String(person.membership_status??"active").replaceAll("_"," ")}</small>
     </article>;
