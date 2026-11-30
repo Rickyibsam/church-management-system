@@ -22,17 +22,18 @@ Delivery order requested by the project owner:
 - Audit trigger foundation and Cloudflare Workers Static Assets hosting configuration.
 
 ## Remaining before acceptance testing
-- Configure the Supabase Edge Function secrets `APP_ALLOWED_ORIGIN` (exact value: `https://church-management-system.ibsamricky.workers.dev`) and `SUPPORT_BOOTSTRAP_KEY` (a private random value of at least 32 characters). The same origin secret is used by registration and the Support Portal.
-- The church registration Edge Function now requires and stores the official church email; deployed function version 3. Staff accounts continue to use Church ID + username + password and do not need individual email addresses.
-- The Support Portal Edge Function is deployed at version 3. Its overview endpoint is restricted to the single Support Owner account; the first Support Owner has not yet been registered because the bootstrap secret must first be configured.
-- Verify the latest Cloudflare Worker deployment after the latest GitHub changes; GitHub build success alone does not prove the Worker deployment completed.
-- Cloudflare Workers Builds must use the browser-safe build variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; use `npm run build` as the build command and `npx wrangler deploy` as the deploy command with the repository root as the root directory. Never expose the Supabase service-role key in Worker build variables.
-- Create the first owner account and church workspace, then prepare a controlled source backup and a separate empty target workspace to test real restore behavior.
-- Complete any final integration gaps discovered during the planned acceptance pass.
+- The official church registration flow requires and stores one official church email. Staff accounts continue to use Church ID + username + password and do not need individual email addresses.
+- The Support Owner singleton is already registered in the selected Supabase project. The live database currently reports 3 Auth users, 2 church workspaces, 1 Support Owner account, 2 enabled backup schedules and 5 completed backup runs (30 November 2026). Do not run the one-time Support Owner registration again.
+- The deployed Supabase Edge Functions are ACTIVE: `register-church` version 10, `support-portal-auth` version 35, and `platform-backup-worker` version 4. Other church login, user creation, invitation and password reset functions are also active.
+- The Support Portal origin guard is in use with the production Worker origin `https://church-management-system.ibsamricky.workers.dev`. The private `SUPPORT_BOOTSTRAP_KEY` is a first-registration secret only; do not expose or commit its value.
+- Cloudflare Workers Builds must use the browser-safe variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; use `npm run build` and `npx wrangler deploy` from the repository root. Never expose the Supabase service-role key in Worker build variables.
+- The scheduled backup worker is deployed and the five-minute cron job is enabled. Recent worker calls returned HTTP 200 without timeout and completed backup records exist. A controlled restore to a separate empty target workspace remains a final acceptance requirement; existing church workspaces must not be overwritten.
+- Invitation email delivery still requires a verified SMTP sender and matching site/redirect URLs in Supabase Dashboard. See `docs/email-invitations.md`; SMTP credentials must never be committed to Git.
+- Verify the latest Cloudflare Worker deployment after the latest GitHub changes. A successful build alone does not prove the Worker deployment completed.
+- Complete the planned functional, security/RLS, storage, workflow and end-to-end acceptance pass after the remaining online development gaps are closed.
 
 ## Testing and offline
-GitHub TypeScript/Vite production builds and selected SQL safety checks have been run during development. The full functional, security/RLS, storage, workflow and end-to-end acceptance phase has not started, per the requested delivery order. The selected Supabase project currently contains no Auth users or church workspaces, so real authenticated workflows and backup restore cannot be exercised yet. Offline caching, local queues and synchronization remain deferred until online feature completion and acceptance testing.
-
+Selected SQL checks, schema/security inspections, database advisor reviews, Edge Function deployments and GitHub production builds have been run during development. The full functional, security/RLS, storage, workflow and end-to-end acceptance phase has not started, per the requested delivery order. The selected Supabase project has existing Auth users and church workspaces, but role-by-role, invitation, restore and cross-tenant workflows still require a controlled acceptance environment. Offline caching, local queues and synchronization remain deferred until online feature completion and acceptance testing.
 
 ## Online build additions (current development pass)
 - Expanded the online database for member identity-document metadata and family-to-member relationships.
