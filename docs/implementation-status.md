@@ -450,3 +450,14 @@ GitHub TypeScript/Vite production builds and selected SQL safety checks have bee
 - Added a dedicated Notifications destination in the church workspace navigation and connected the header notification button to the persistent per-user inbox. Existing realtime delivery and read-state actions are reused.
 - Tightened Support Owner church registration so an official church email is required and validated in the UI before submission, matching the server-side onboarding requirement. Staff users still do not need individual email addresses.
 - Cloudflare production workflow completed successfully for the notification navigation commit (`ffe007d36dbdbf4f58840363b1f2c0fd642f465e`) and the official-email registration requirement commit (`437abae56ae45c4cbd2257c557af9efc751cdf29`). This confirms the build and deploy steps completed; it does not replace the deferred functional/security acceptance phase.
+
+
+## Support Owner audit history and scheduled backup readiness — 30 November 2026
+- Added a private `platform_support_audit_logs` table with RLS enabled and no direct `anon` or `authenticated` privileges; only the Supabase service role can write or read it through the Support Owner Edge Function.
+- Added Support Owner audit events for church suspension/reactivation, individual and bulk password resets, plan changes, backup schedule changes, backup restores/failures, support replies and inbox read actions. Audit details never contain password values or temporary credentials.
+- Added a read-only Audit History tab to the Supporting Portal, restricted by the existing Support Owner authentication guard and limited to the latest 200 records.
+- Deployed `support-portal-auth` version 34 (ACTIVE). The function uses a pinned npm dependency rather than the previously used esm.sh import to avoid a deployment bundling failure.
+- Confirmed the audit table has RLS enabled, no SELECT privilege for `anon` or `authenticated`, and INSERT privilege for `service_role`. No audit events exist yet because no Support Owner operation has been executed since the audit trail was installed.
+- Confirmed the scheduled backup worker is ACTIVE, the five-minute `pg_cron` job is enabled, the private job token is configured, recent worker HTTP calls returned 200 without timeout, and five completed backup records exist. A controlled restore remains part of the final acceptance-testing phase.
+- The Supabase security advisor still reports pre-existing security-definer RPC notices and intentionally server-only tables with RLS but no direct client policies. These are not to be “fixed” by adding permissive policies; each RPC must be reviewed against its authorization checks before changing grants.
+- The Cloudflare workflow for the Support Portal UI and documentation is running; production deployment is not claimed until the latest workflow finishes successfully.
