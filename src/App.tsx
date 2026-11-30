@@ -189,10 +189,16 @@ function App() {
         setPermittedModuleKeys(null);
         return;
       }
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) {
+        if (alive) setPermittedModuleKeys(["dashboard"]);
+        return;
+      }
       const { data: membership, error: membershipError } = await supabase
         .from("church_members")
         .select("role,status")
         .eq("church_id", churchId)
+        .eq("user_id", authData.user.id)
         .eq("status", "active")
         .maybeSingle();
       if (!alive) return;
