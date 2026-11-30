@@ -26,7 +26,8 @@ export default function SupportPortal({username,onSignOut,moduleCatalog}:{userna
  async function loadOverview(){const d=await call("overview");setChurches(d.churches??[]);}
  async function loadUsers(id:string){const d=await call("church_users",{churchId:id});setUsers(d.users??[]);}
  async function loadBackups(id?:string){const d=await call("backup_history",id?{churchId:id}:{});setBackups(d.backups??[]);}
- async function loadInbox(){const [d,demo]=await Promise.all([call("inbox"),call("demo_requests")]);setMessages(d.messages??[]);setDemoRequests(demo.requests??[]);}\n async function loadAuditHistory(){const d=await call("support_audit_history",{limit:200});setAuditLogs(d.auditLogs??[]);}
+ async function loadInbox(){const [d,demo]=await Promise.all([call("inbox"),call("demo_requests")]);setMessages(d.messages??[]);setDemoRequests(demo.requests??[])};
+ async function loadAuditHistory(){const d=await call("support_audit_history",{limit:200});setAuditLogs(d.auditLogs??[]);}
  async function refresh(){setBusy(true);setError("");try{if(tab==="users"&&selected)await loadUsers(selected);else if(tab==="backups")await loadBackups(selected||undefined);else if(tab==="inbox")await loadInbox();else if(tab==="audit")await loadAuditHistory();else{await loadOverview();if(tab==="overview")await loadInbox();if(tab==="audit")await loadAuditHistory();}}catch(e){setError(e instanceof Error?e.message:"Unable to refresh portal.");}finally{setBusy(false);}}
  useEffect(()=>{void refresh();},[tab]);
  useEffect(()=>{setBulkCredentials([]);setTempPassword("");if(selected){const c=churches.find(x=>x.id===selected);if(c){setFee(String(c.monthly_fee??0));setPlan(c.plan_name||"Free");setCycle(c.billing_cycle||"free");}if(tab==="users")void loadUsers(selected).catch(e=>setError(e.message));if(tab==="backups")void loadBackups(selected).catch(e=>setError(e.message));}},[selected,tab,churches]);
