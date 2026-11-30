@@ -180,3 +180,5 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Verify version 5 backup exports and restores custom donation types and preserves active/inactive state.
 
 - Change a team member's role as Church Owner, Church Admin and Branch Admin. Verify each role hierarchy rule at both the UI and direct Data API/RLS boundary; confirm every accepted change is recorded in `audit_logs`.
+
+- Verify Donation Types create, edit, activate/deactivate and delete actions are independently enabled/denied according to the user's `donations` action permissions, including direct API requests.
