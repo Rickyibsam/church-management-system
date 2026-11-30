@@ -28,7 +28,7 @@ Delivery order requested by the project owner:
 - The Support Portal origin guard is in use with the production Worker origin `https://church-management-system.ibsamricky.workers.dev`. The private `SUPPORT_BOOTSTRAP_KEY` is a first-registration secret only; do not expose or commit its value.
 - Cloudflare Workers Builds must use the browser-safe variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; use `npm run build` and `npx wrangler deploy` from the repository root. Never expose the Supabase service-role key in Worker build variables.
 - The scheduled backup worker is deployed and the five-minute cron job is enabled. Recent worker calls returned HTTP 200 without timeout and completed backup records exist. A controlled restore to a separate empty target workspace remains a final acceptance requirement; existing church workspaces must not be overwritten.
-- Invitation email delivery still requires a verified SMTP sender and matching site/redirect URLs in Supabase Dashboard. See `docs/email-invitations.md`; SMTP credentials must never be committed to Git.
+- Staff onboarding uses Church ID + username + password through `create-church-user`; individual staff email addresses and SMTP are not required. The legacy email invitation endpoint is disabled. See `docs/email-invitations.md`.
 - Verify the latest Cloudflare Worker deployment after the latest GitHub changes. A successful build alone does not prove the Worker deployment completed.
 - Complete the planned functional, security/RLS, storage, workflow and end-to-end acceptance pass after the remaining online development gaps are closed.
 
@@ -516,3 +516,5 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - A separate Platform Super Admin identity was briefly proposed during development but was not part of the confirmed role requirements. Its unused table and audit-role column were rolled back, its endpoint was replaced with a disabled response, and the separate UI/route was removed. The single registered Support Owner remains the only global portal identity.
 
 - The temporary `platform-admin-auth` function is now a disabled 410-response stub with no database access; no Platform Super Admin account exists, and the unrequested UI route/component has been removed. The migration history records the add/rollback pair so all 124 migrations remain reproducible and aligned.
+
+- Disabled the legacy `invite-church-member` email endpoint (ACTIVE version 13 returns HTTP 410). The active Team Management workflow uses `create-church-user` with an internal non-deliverable auth alias; staff do not need email addresses or SMTP.
