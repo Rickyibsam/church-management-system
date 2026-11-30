@@ -157,3 +157,5 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Review the `pg_net` extension schema warning and move it only if the scheduled backup cron job can be migrated safely and its HTTP calls remain successful.
 - Confirm public QR verification remains anonymous-accessible but exposes only the approved minimal certificate fields.
 - Directly call every authenticated SECURITY DEFINER RPC with users lacking the required module permission, approval permission or branch access; verify all unauthorized attempts are rejected.
+
+- Attempt to UPDATE or DELETE an existing Support Owner audit row through the service-role path; verify the append-only trigger rejects the mutation and the original event remains unchanged.
