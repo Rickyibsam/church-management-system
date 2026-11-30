@@ -121,3 +121,20 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - [ ] Confirm only service_role can execute the owner-ID church-creation RPC.
 - [ ] Register a church through the official registration form; verify official email is saved, Church ID is generated, one owner and one head-office branch are created, and the initial username/password can log in.
 - [ ] Confirm direct RPC attempts cannot create a second workspace or bypass official church email registration.
+
+
+## Support Owner audit history regression checks
+- Confirm the Audit History tab is available only after authenticating as the singleton Support Owner.
+- Suspend and reactivate a test church; verify both events record actor, church, old/new state and timestamp.
+- Set and reset an individual password and perform a controlled bulk reset; verify target usernames and counts are logged but no password or temporary credential appears in audit details.
+- Change a plan, update a backup schedule, send a support reply, mark an inbox item read and run a restore; verify each action creates the expected event.
+- Force a partial bulk reset and a failed restore in an isolated test workspace; verify outcomes are marked partial/failed without recording credentials.
+- Confirm anonymous and authenticated client roles cannot SELECT, INSERT, UPDATE or DELETE Support Owner audit rows directly; only the server-side service-role function can access them.
+- Confirm the audit history endpoint rejects non-Support-Owner tokens and returns no more than the requested maximum (200) newest entries.
+
+## Scheduled backup worker regression checks
+- Confirm the five-minute cron job remains enabled and worker requests are authorized only with the private job token.
+- Create a due test schedule and verify the worker creates a running record, stores the database snapshot and private storage attachments, and marks the run completed.
+- Verify the next run respects the configured frequency, local time zone and retention count.
+- Verify failed backup attempts are marked failed and retried later without deleting prior completed backups.
+- Confirm backup object paths remain church-scoped and one church cannot access another church's backup files.
