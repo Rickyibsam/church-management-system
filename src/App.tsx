@@ -811,7 +811,7 @@ function Modal({ title, children, onClose }: { title: string; children: ReactNod
 }
 
 export default function App() {
-  const path = typeof window !== "undefined" ? window.location.pathname.replace(/\\/+$/, "") : "";
+  const path = typeof window !== "undefined" ? window.location.pathname.replace(/\/+$/, "") : "";
   if (path === "/platform-admin") return <PlatformAdminPortal />;
   return <ChurchWorkspaceApp />;
 }
