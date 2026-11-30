@@ -163,3 +163,5 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Configure the five-minute `platform-backup-worker` pg_cron HTTP job in the clean test project using that project's own URL and publishable key; verify the worker authenticates with its database-stored private job token and never uses the service-role key in the cron command.
 
 - Compare every main navigation key in `src/App.tsx` with the active `platform_module_catalog`; verify all 19 keys exist and that disabled modules are hidden consistently without breaking header navigation.
+
+- Verify Team Management creates staff accounts without email addresses, assigns the correct church and branch, and issues Church ID + username + initial password. Confirm the legacy `invite-church-member` endpoint returns HTTP 410 and cannot create an email invitation.
