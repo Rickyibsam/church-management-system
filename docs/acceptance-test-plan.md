@@ -184,3 +184,6 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Verify Donation Types create, edit, activate/deactivate and delete actions are independently enabled/denied according to the user's `donations` action permissions, including direct API requests.
 
 - Compare the Branch Administrator permission matrix defaults with the database `can_church_action` results for all six actions and each permitted/restricted module.
+
+- Verify create/update/delete audit events for chart of accounts, journals, budgets, pledges, bank reconciliation, inventory, donation types and asset maintenance/depreciation.
+- Restore a version 5 snapshot and verify restored rows do not generate duplicate audit records; the Support Owner platform audit must still record the restore outcome.
