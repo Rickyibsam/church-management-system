@@ -21,10 +21,11 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Verify password reset works through the supported church-admin recovery flow.
 - Create the first church and verify the creator becomes its owner.
 - Switch between multiple church workspaces without leaking data.
-- Invite a new user, confirm email, and verify membership activation.
-- Assign an existing confirmed user and prevent duplicate memberships.
-- Confirm only the owner can grant the administrator role.
-- Reject unauthorized, expired, wrong-origin and cross-church invitation requests.
+- Create staff accounts without an email address; verify the internal Auth identity, username mapping, branch assignment and Church ID + username + password login.
+- Confirm duplicate usernames are rejected and failed creation rolls back the Auth user and church membership.
+- Confirm only the owner can grant administrator or Branch Administrator roles.
+- Verify branch administrators can create and manage only permitted non-privileged accounts within their assigned branch.
+- Confirm the retired email-invitation endpoint returns HTTP 410 and cannot create an account.
 
 ## Platform Supporting Portal
 
@@ -165,3 +166,11 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Compare every main navigation key in `src/App.tsx` with the active `platform_module_catalog`; verify all 19 keys exist and that disabled modules are hidden consistently without breaking header navigation.
 
 - Verify Team Management creates staff accounts without email addresses, assigns the correct church and branch, and issues Church ID + username + initial password. Confirm the legacy `invite-church-member` endpoint returns HTTP 410 and cannot create an email invitation.
+
+## Role-aware navigation regression checks
+- Sign in as owner, admin, branch admin, pastor, accountant, secretary, ministry leader, staff, volunteer and member.
+- Verify navigation entries appear only when the active user's `can_church_action(..., 'view')` permission is granted for the module; Dashboard, personal Notifications and Church Support remain available to active church members.
+- Verify Reports appears only when the user has view access to at least one report source module.
+- Verify team management is visible only to owner/admin/branch_admin and church settings only to owner/admin.
+- Revoke a user's view permission and confirm the module disappears and an already-open unauthorized route redirects to the first permitted module.
+- Repeat the checks after switching between two church workspaces with different role permissions.
