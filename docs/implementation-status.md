@@ -444,3 +444,9 @@ GitHub TypeScript/Vite production builds and selected SQL safety checks have bee
 - Updated the `register-church` Edge Function to create the initial church through the trusted service-role RPC while retaining the official church email validation, owner account, username mapping and returned login session. Deployed Edge Function version 6 (ACTIVE).
 - Removed the in-app “Create another church” shortcut. New church workspaces must go through the official registration form and supply the church email.
 - Database and source changes are committed. A live registration test still requires an actual registration using a valid official church email and a test administrator password; no church or Auth user currently exists in the selected project.
+
+
+## Online development continuation — 30 November 2026
+- Added a dedicated Notifications destination in the church workspace navigation and connected the header notification button to the persistent per-user inbox. Existing realtime delivery and read-state actions are reused.
+- Tightened Support Owner church registration so an official church email is required and validated in the UI before submission, matching the server-side onboarding requirement. Staff users still do not need individual email addresses.
+- Cloudflare production workflow completed successfully for the notification navigation commit (`ffe007d36dbdbf4f58840363b1f2c0fd642f465e`) and the official-email registration requirement commit (`437abae56ae45c4cbd2257c557af9efc751cdf29`). This confirms the build and deploy steps completed; it does not replace the deferred functional/security acceptance phase.
