@@ -3,7 +3,7 @@ import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 type DonationType = { id:string; name:string; description:string|null; is_active:boolean };
 export default function DonationTypesModule({churchId}:{churchId:string|null}) {
- const [items,setItems]=useState<DonationType[]>([]),[name,setName]=useState(""),[description,setDescription]=useState(""),[editing,setEditing]=useState<string|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+ const [items,setItems]=useState<DonationType[]>([]),[canCreate,setCanCreate]=useState(false),[canEdit,setCanEdit]=useState(false),[canDelete,setCanDelete]=useState(false),[name,setName]=useState(""),[description,setDescription]=useState(""),[editing,setEditing]=useState<string|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  async function load(){if(!supabase||!churchId){setItems([]);return;}const {data,error}=await supabase.from("donation_types").select("id,name,description,is_active").eq("church_id",churchId).order("name");if(error){setNotice("Unable to load donation types: "+error.message);return;}setItems((data??[]) as DonationType[]);}
  useEffect(()=>{let alive=true;setCanCreate(false);setCanEdit(false);setCanDelete(false);if(!supabase||!churchId)return()=>{alive=false;};void Promise.all(["create","edit","delete"].map(action=>supabase!.rpc("can_church_action",{p_church_id:churchId,p_module_key:"donations",p_action_key:action}))).then(results=>{if(!alive)return;setCanCreate(!results[0].error&&results[0].data===true);setCanEdit(!results[1].error&&results[1].data===true);setCanDelete(!results[2].error&&results[2].data===true);});return()=>{alive=false;};},[churchId]);
  useEffect(()=>{void load();},[churchId]);
