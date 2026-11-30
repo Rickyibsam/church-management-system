@@ -174,3 +174,7 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Verify team management is visible only to owner/admin/branch_admin and church settings only to owner/admin.
 - Revoke a user's view permission and confirm the module disappears and an already-open unauthorized route redirects to the first permitted module.
 - Repeat the checks after switching between two church workspaces with different role permissions.
+
+- Verify church audit logs capture staff account creation, membership status/role/branch changes, permission changes and password resets, with no password values or temporary credentials in any audit row.
+- Verify account creation is rolled back if its audit event cannot be saved.
+- Verify version 5 backup exports and restores custom donation types and preserves active/inactive state.
