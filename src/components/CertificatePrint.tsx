@@ -103,6 +103,7 @@ export default function CertificatePrint({certificateId,onClose}:{certificateId:
  return (
   <div className="certificate-print-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
    <div className="certificate-print-dialog">
+    <style>{`@media print { @page { size: ${(template?.page_size??"A4").toLowerCase()==="letter"?"Letter":"A4"} ${template?.orientation==="portrait"?"portrait":"landscape"}; margin: 12mm; } }`}</style>
     <div className="print-toolbar">
      <b>Certificate preview</b>
      <div>
