@@ -520,3 +520,5 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Disabled the legacy `invite-church-member` email endpoint (ACTIVE version 13 returns HTTP 410). The active Team Management workflow uses `create-church-user` with an internal non-deliverable auth alias; staff do not need email addresses or SMTP.
 
 - Restored the requested login footer credits in the live global login settings and changed the UI to render multi-line footer text without appending the old generic credit. The footer now credits NOSHAAB TECH, AI ChatGPT and Ricky Hameed for concept, writing and testing.
+
+- Removed the configured login logo image from the live login screen while retaining the full background wallpaper and multi-line NOSHAAB TECH credit footer. The login designer now defaults to no logo; a logo appears only when explicitly enabled.
