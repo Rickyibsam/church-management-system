@@ -209,7 +209,8 @@ Deno.serve(async (req) => {
 
   if (action === "support_audit_history") {
     const churchId = body.churchId?.trim();
-    const limit = Math.min(200, Math.max(1, Number((body as Record<string, unknown>).limit ?? 100)));
+    const requestedLimit = Number((body as Record<string, unknown>).limit ?? 100);
+    const limit = Number.isFinite(requestedLimit) ? Math.min(200, Math.max(1, Math.floor(requestedLimit))) : 100;
     let query = admin.from("platform_support_audit_logs")
       .select("id,actor_username,action,church_id,target_user_id,target_label,outcome,details,created_at")
       .order("created_at", { ascending: false }).limit(limit);
@@ -432,12 +433,14 @@ Deno.serve(async (req) => {
     const churchId = body.churchId?.trim();
     if (!churchId) return reply({ error: "Select a church first." }, 400);
     const frequency = body.frequency ?? "weekly";
-    const runTime = body.runTime ?? "02:00";
-    const timezone = body.timezone ?? "Asia/Karachi";
+    const runTime = String(body.runTime ?? "02:00");
+    const timezone = String(body.timezone ?? "Asia/Karachi");
     const retentionCount = Number(body.retentionCount ?? 7);
-    if (!["daily", "weekly", "monthly"].includes(frequency) || !/^\d{2}:\d{2}$/.test(runTime) ||
-      !Number.isInteger(retentionCount) || retentionCount < 1 || retentionCount > 90)
-      return reply({ error: "Enter a valid backup schedule." }, 400);
+    let timezoneValid = true;
+    try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(new Date()); } catch { timezoneValid = false; }
+    if (!["daily", "weekly", "monthly"].includes(frequency) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(runTime) ||
+      !timezoneValid || timezone.length > 80 || !Number.isInteger(retentionCount) || retentionCount < 1 || retentionCount > 90)
+      return reply({ error: "Enter a valid frequency, local time, time zone and retention count." }, 400);
     const { error } = await admin.from("platform_backup_schedules").upsert({
       church_id: churchId, is_enabled: true, frequency, run_time: runTime, timezone, retention_count: retentionCount,
       next_run_at: new Date(Date.now() + 60000).toISOString(), updated_by: auth.user.id, updated_at: new Date().toISOString()
