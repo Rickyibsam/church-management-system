@@ -615,28 +615,28 @@ function FamilyMembersPanel({churchId,familyId,familyName,familyCode,refresh,can
     void load();return()=>{alive=false;};
   },[churchId,familyId,refresh]);
   const children=members.filter(item=>["child","son","daughter"].includes(String(item.relationship)));
-  return <div className="panel">
-    <div className="panel-heading"><div><h3>{familyName} — Family Members</h3><p>Family Code: <b>{familyCode}</b> · Parents, children and other household relationships.</p></div><div className="record-toolbar"><span className="soft-pill">{members.length} linked members</span><button className="primary-button" disabled={!canCreateMember} onClick={onAddChild}><Plus size={15}/> Add child / member</button></div></div>
+  const familyLeaders=members.filter(item=>["head","spouse","parent","grandparent","guardian"].includes(String(item.relationship)));
+  const otherMembers=members.filter(item=>!children.includes(item)&&!familyLeaders.includes(item));
+  function memberCard(item:Record<string,unknown>){
+    const person=(item.member??{}) as Record<string,unknown>;
+    const fullName=[person.first_name,person.middle_name,person.last_name].filter(Boolean).join(" ");
+    const relationship=String(item.relationship??"member").replaceAll("_"," ");
+    return <article className="family-tree-node" key={String(item.id)}>
+      <div className="family-tree-node-top"><span className="family-tree-avatar">{fullName.trim().charAt(0).toUpperCase()||"M"}</span><div><b>{fullName||"Unnamed member"}</b><small>{String(person.member_number??"—")}</small></div>{item.is_primary_contact&&<span className="family-tree-contact">Primary contact</span>}</div>
+      <div className="family-tree-meta"><span>{relationship}</span><span>{String(person.gender??"—")}</span><span>{person.date_of_birth?String(person.date_of_birth):"Date of birth not set"}</span></div>
+      <small className="family-tree-status">{String(person.membership_status??"active").replaceAll("_"," ")}</small>
+    </article>;
+  }
+  return <div className="panel family-tree-panel">
+    <div className="panel-heading"><div><h3>{familyName} — Family Tree</h3><p>Family Code: <b>{familyCode}</b> · {members.length} linked household members</p></div><div className="record-toolbar"><span className="soft-pill">{children.length} children</span><button className="primary-button" disabled={!canCreateMember} onClick={onAddChild}><Plus size={15}/> Add child / member</button></div></div>
     {message&&<div className="notice">{message}</div>}
-    {loading?<div className="empty-state">Loading family members...</div>:members.length?<div className="records-table">
-      <div className="record-row family-record-row record-head"><span>Member</span><span>Member Code</span><span>Relationship</span><span>Gender</span><span>Date of Birth</span><span>Membership Status</span><span>Primary Contact</span></div>
-      {members.map(item=>{
-        const person=(item.member??{}) as Record<string,unknown>;
-        const fullName=[person.first_name,person.middle_name,person.last_name].filter(Boolean).join(" ");
-        return <div className="record-row family-record-row" key={String(item.id)}>
-          <b>{fullName||"Unnamed member"}</b><span>{String(person.member_number??"—")}</span>
-          <span>{String(item.relationship??"member").replaceAll("_"," ")}</span>
-          <span>{String(person.gender??"—")}</span>
-          <span>{String(person.date_of_birth??"—")}</span>
-          <span>{String(person.membership_status??"—")}</span>
-          <span>{item.is_primary_contact?"Yes":"No"}</span>
-        </div>;
-      })}
-    </div>:<div className="empty-state"><Users/><b>No members linked yet</b><small>Register a member and select this family to link parents or children.</small></div>}
-    <div className="notice"><b>{children.length} children</b> linked to this family. Child records display gender, date of birth and membership status alongside their member code.</div>
+    {loading?<div className="empty-state">Loading family tree...</div>:members.length?<div className="family-tree">
+      {familyLeaders.length>0&&<section className="family-tree-level"><div className="family-tree-level-title">Parents & Family Contacts</div><div className="family-tree-nodes">{familyLeaders.map(memberCard)}</div></section>}
+      {children.length>0&&<section className="family-tree-level family-tree-children"><div className="family-tree-level-title">Children</div><div className="family-tree-nodes">{children.map(memberCard)}</div></section>}
+      {otherMembers.length>0&&<section className="family-tree-level"><div className="family-tree-level-title">Other Family Members</div><div className="family-tree-nodes">{otherMembers.map(memberCard)}</div></section>}
+    </div>:<div className="empty-state"><Users/><b>No members linked yet</b><small>Register a member and select this family to add parents, children and other household relationships.</small></div>}
   </div>;
 }
-
 
 function SettingsPage({churchId}:{churchId:string|null}) {
   const [form,setForm]=useState<Record<string,string>>({legal_name:"",display_name:"",country_code:"PK",currency_code:"PKR",timezone:"Asia/Karachi",address:"",phone:"",email:"",website:"",header_text:"",footer_text:"",logo_path:""});
