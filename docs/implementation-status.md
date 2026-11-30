@@ -469,3 +469,9 @@ GitHub TypeScript/Vite production builds and selected SQL safety checks have bee
 - Journal balance, minimum line count, active same-church account validation and posted-entry locking remain enforced.
 - Applied and committed migration `20261130172000_align_asset_posting_permissions.sql`. Database definition checks confirmed the internal context is present in both asset RPCs and the journal posting permission gate.
 - Runtime role-based posting checks remain part of the final acceptance phase; no financial entries were created during this development change.
+
+
+## Support access recovery integrity — 30 November 2026
+- Hardened church reactivation so every saved user account and membership restoration result is checked rather than silently ignored.
+- If any user state fails to restore, the church-level access status is still made explicit, a partial audit event records restored/failed user counts and failed user IDs, and the Support Owner receives a visible error directing them to the audit history.
+- Deployed `support-portal-auth` version 35 (ACTIVE). Runtime failure-injection remains for the final acceptance phase.
