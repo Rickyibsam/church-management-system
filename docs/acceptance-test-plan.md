@@ -178,3 +178,5 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Verify church audit logs capture staff account creation, membership status/role/branch changes, permission changes and password resets, with no password values or temporary credentials in any audit row.
 - Verify account creation is rolled back if its audit event cannot be saved.
 - Verify version 5 backup exports and restores custom donation types and preserves active/inactive state.
+
+- Change a team member's role as Church Owner, Church Admin and Branch Admin. Verify each role hierarchy rule at both the UI and direct Data API/RLS boundary; confirm every accepted change is recorded in `audit_logs`.
