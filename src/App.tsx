@@ -20,6 +20,7 @@ import MemberDocuments from "./components/MemberDocuments";
 import CertificateTemplateAssets from "./components/CertificateTemplateAssets";
 import ChurchDataBackup from "./components/ChurchDataBackup";
 import SupportPortal from "./components/SupportPortal";
+import PlatformAdminPortal from "./components/PlatformAdminPortal";
 import ChurchSupportContact from "./components/ChurchSupportContact";
 import NotificationsInbox from "./components/NotificationsInbox";
 
@@ -73,7 +74,7 @@ async function getFunctionErrorMessage(error: unknown, fallback: string): Promis
   return fallback;
 }
 
-function App() {
+function ChurchWorkspaceApp() {
   const [active, setActive] = useState<ModuleKey>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -809,4 +810,8 @@ function Modal({ title, children, onClose }: { title: string; children: ReactNod
   return <div className="modal-backdrop" style={{zIndex:3000}} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><div className="modal"><div className="modal-header"><h3>{title}</h3><button className="icon-button" onClick={onClose}><X/></button></div><div className="modal-body">{children}</div></div></div>;
 }
 
-export default App;
+export default function App() {
+  const path = typeof window !== "undefined" ? window.location.pathname.replace(/\\/+$/, "") : "";
+  if (path === "/platform-admin") return <PlatformAdminPortal />;
+  return <ChurchWorkspaceApp />;
+}
