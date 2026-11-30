@@ -542,3 +542,5 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Leaked-password protection remains an account-plan limitation on the current Free-tier Supabase setup; application password minimums remain enforced. Revisit this setting only if the Supabase plan supports it.
 
 - Added explicit create/edit/delete permission checks to the Donation Types screen. The UI now follows the same `donations` action permissions enforced by its RLS policies, including activation/deactivation and removal controls.
+
+- Corrected the permission editor's Branch Administrator default display to match the database helper: all six actions are available only across the assigned branch's permitted people, certificate, attendance, ministry, asset and inventory modules.
