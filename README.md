@@ -83,3 +83,7 @@ See `docs/implementation-status.md` for the current implementation and remaining
 
 ## Authentication screen theme
 The public sign-in and church-registration screen uses a Royal Blue and Golden visual theme with a church photograph background. The latest implementation is in `src/styles.css` and is built as part of the Cloudflare Workers Static Assets deployment.
+
+## CI checks
+
+Run `npm test` for the repository's seven built-in project-invariant checks, then `npm run build` for the production TypeScript/Vite build.
