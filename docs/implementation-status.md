@@ -529,3 +529,5 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Disabled the legacy email invitation endpoint; staff account onboarding remains email-free.
 
 - Migration reconciliation after team-audit and donation-type restore additions: the repository contains 127 SQL migration files and the live Supabase ledger contains 127 entries; all 127 version/name pairs match exactly.
+
+- Added controlled team-role editing in Team Management. The Church Owner can assign supported church roles; Church Admin cannot promote users to Admin/Branch Admin; Branch Admin can change only permitted non-privileged roles inside the assigned branch. Database trigger enforcement protects direct API updates, and the after-trigger records every role change in the church audit log.
