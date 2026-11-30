@@ -138,3 +138,10 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Verify the next run respects the configured frequency, local time zone and retention count.
 - Verify failed backup attempts are marked failed and retried later without deleting prior completed backups.
 - Confirm backup object paths remain church-scoped and one church cannot access another church's backup files.
+
+
+## Asset accounting permission regression checks
+- Verify a user with `assets:approve` and `accounts:edit` but without `accounts:approve` can post authorized asset depreciation and disposal for their permitted branch.
+- Verify that same user cannot call `post_journal_entry` directly to post an arbitrary journal.
+- Verify a user without `assets:approve` cannot use the internal asset posting path, even if they have `accounts:edit`.
+- Verify unbalanced entries, inactive accounts, cross-church accounts and out-of-branch assets remain rejected.
