@@ -1044,3 +1044,14 @@ html:has(.auth-overlay),body:has(.auth-overlay),body:has(.auth-overlay) #root{
 .auth-card .auth-form > .auth-support-link:hover{
   filter:brightness(1.06)!important;transform:translateY(-1px);
 }
+
+
+/* Public demo request button: keep it separate from the Supporting Portal link */
+.auth-card .auth-form > .auth-demo-request{
+ display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2!important;
+ width:100%!important;min-height:46px!important;margin:9px 0 0!important;padding:11px 16px!important;box-sizing:border-box!important;
+ color:#092653!important;background:linear-gradient(135deg,#fff4cf,#f2cf79 55%,#c89535)!important;
+ border:1px solid rgba(255,248,220,.98)!important;border-radius:13px!important;font-size:14px!important;font-weight:800!important;cursor:pointer!important;
+ box-shadow:0 8px 24px rgba(185,130,35,.28),inset 0 1px 0 #fff!important;
+}
+.auth-card .auth-form > .auth-demo-request:hover{filter:brightness(1.06)!important;transform:translateY(-1px)}
