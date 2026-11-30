@@ -492,3 +492,9 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - All public SECURITY DEFINER RPCs except the public QR verifier reject anonymous execution. The public QR verifier intentionally returns only church name, certificate type, registration number, issue time and validity; it exposes no personal identity fields. Thirteen authenticated SECURITY DEFINER operations enforce module/branch permissions and require direct-RPC authorization tests in final acceptance.
 - All SECURITY DEFINER functions in the `public` and `private` schemas have an explicit fixed/empty search_path. The Supabase Security Advisor also reports the `pg_net` extension in the public schema and disabled leaked-password protection; leaked-password protection requires a Supabase Auth dashboard setting and remains an external release-hardening item.
 - The Supabase Performance Advisor reports no unindexed foreign keys after the platform indexing migration. Unused-index notices remain informational while the project has little production workload.
+
+
+## Church onboarding entry-point cleanup — 30 November 2026
+- Removed the unused legacy public church self-registration branch from the main login interface and deleted its optional-email validation path. The main login now exposes Sign In, Supporting Portal and Request a Demo only.
+- Church registration remains a Support Owner operation in the Supporting Portal, where the official church email is required. Staff still do not need individual email addresses.
+- The Supporting Portal remains login-only for the singleton Support Owner; no public Support Owner registration tab is exposed.
