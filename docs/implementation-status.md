@@ -514,3 +514,5 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Rechecked the live database: all 19 navigation keys now have an active catalog entry; no unused catalog keys remain.
 
 - A separate Platform Super Admin identity was briefly proposed during development but was not part of the confirmed role requirements. Its unused table and audit-role column were rolled back, its endpoint was replaced with a disabled response, and the separate UI/route was removed. The single registered Support Owner remains the only global portal identity.
+
+- The temporary `platform-admin-auth` function is now a disabled 410-response stub with no database access; no Platform Super Admin account exists, and the unrequested UI route/component has been removed. The migration history records the add/rollback pair so all 124 migrations remain reproducible and aligned.
