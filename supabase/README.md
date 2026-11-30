@@ -2,7 +2,7 @@
 
 Project ref: `qgpvtvepneoixuropdlp`.
 
-The live project has 128 recorded migrations. The repository now contains 128 SQL migration files with exact version/name matches to the Supabase migration ledger. Eleven previously missing SQL sources were reconstructed from the live schema and function definitions. A clean-environment migration run and schema comparison remain part of final acceptance; do not apply migrations to production without reviewing the current ledger first.
+The live project has 129 recorded migrations. The repository now contains 129 SQL migration files with exact version/name matches to the Supabase migration ledger. Eleven previously missing SQL sources were reconstructed from the live schema and function definitions. A clean-environment migration run and schema comparison remain part of final acceptance; do not apply migrations to production without reviewing the current ledger first.
 
 Private Storage buckets include `church-private-documents`, `support-attachments` and `platform-backups`. Never make identity-document or backup buckets public, and never upload real identity documents or service-role keys into GitHub.
 
