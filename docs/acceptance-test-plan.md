@@ -145,3 +145,5 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Verify that same user cannot call `post_journal_entry` directly to post an arbitrary journal.
 - Verify a user without `assets:approve` cannot use the internal asset posting path, even if they have `accounts:edit`.
 - Verify unbalanced entries, inactive accounts, cross-church accounts and out-of-branch assets remain rejected.
+
+- Suspend and reactivate a test church; inject an account or membership update failure and verify the portal reports a partial recovery and writes a partial audit event rather than claiming every account was restored.
