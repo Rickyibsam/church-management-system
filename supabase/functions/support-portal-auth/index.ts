@@ -479,9 +479,12 @@ Deno.serve(async (req) => {
         rows_upserted: restored.rows_upserted ?? 0, storage_files_restored: storageCount,
         completed_at: new Date().toISOString()
       }).eq("id", restoreRun.id);
-      await writeSupportAudit({ action: "church_backup_restored", churchId: backup.church_id, details: { backupRunId: backup.id, restoreRunId: restoreRun.id, tablesRestored: restored.tables_restored ?? 0, rowsUpserted: restored.rows_upserted ?? 0, storageFilesRestored: storageCount } });
+      let auditWarning = false;
+      try {
+        await writeSupportAudit({ action: "church_backup_restored", churchId: backup.church_id, details: { backupRunId: backup.id, restoreRunId: restoreRun.id, tablesRestored: restored.tables_restored ?? 0, rowsUpserted: restored.rows_upserted ?? 0, storageFilesRestored: storageCount } });
+      } catch { auditWarning = true; }
       return reply({
-        message: "Merge restore completed. Existing rows were restored and missing rows were re-created; records created after this backup were not deleted. Authentication passwords are not stored in backups and must be reset separately.",
+        message: "Merge restore completed. Existing rows were restored and missing rows were re-created; records created after this backup were not deleted. Authentication passwords are not stored in backups and must be reset separately." + (auditWarning ? " Warning: the Support Owner audit entry could not be saved." : ""),
         summary: { ...restored, storage_files_restored: storageCount }
       });
     } catch (error) {
