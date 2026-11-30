@@ -21,16 +21,16 @@ Delivery order requested by the project owner:
 - Church team membership and custom permission storage foundation.
 - Audit trigger foundation and Cloudflare Workers Static Assets hosting configuration.
 
-## Remaining before acceptance testing
-- The official church registration flow requires and stores one official church email. Staff accounts continue to use Church ID + username + password and do not need individual email addresses.
+## Production configuration and acceptance checkpoints
+- Official church registration requires and stores one church email. Staff accounts use Church ID + username + password; individual staff email addresses and SMTP are not required.
 - The Support Owner singleton is already registered in the selected Supabase project. The live database currently reports 3 Auth users, 2 church workspaces, 1 Support Owner account, 2 enabled backup schedules and 5 completed backup runs (30 November 2026). Do not run the one-time Support Owner registration again.
-- The deployed Supabase Edge Functions are ACTIVE: `register-church` version 10, `support-portal-auth` version 36, and `platform-backup-worker` version 4. Other church login, user creation, invitation and password reset functions are also active.
+- Deployed Supabase Edge Functions are ACTIVE: `register-church` v10, `support-portal-auth` v36, `login-church-user` v6, `create-church-user` v10, `reset-church-user-password` v9 and `platform-backup-worker` v4. The legacy `invite-church-member` endpoint is v13 and intentionally returns HTTP 410; staff onboarding is email-free.
 - The Support Portal origin guard is in use with the production Worker origin `https://church-management-system.ibsamricky.workers.dev`. The private `SUPPORT_BOOTSTRAP_KEY` is a first-registration secret only; do not expose or commit its value.
 - Cloudflare Workers Builds must use the browser-safe variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; use `npm run build` and `npx wrangler deploy` from the repository root. Never expose the Supabase service-role key in Worker build variables.
 - The scheduled backup worker is deployed and the five-minute cron job is enabled. Recent worker calls returned HTTP 200 without timeout and completed backup records exist. A controlled restore to a separate empty target workspace remains a final acceptance requirement; existing church workspaces must not be overwritten.
 - Staff onboarding uses Church ID + username + password through `create-church-user`; individual staff email addresses and SMTP are not required. The legacy email invitation endpoint is disabled. See `docs/email-invitations.md`.
-- Verify the latest Cloudflare Worker deployment after the latest GitHub changes. A successful build alone does not prove the Worker deployment completed.
-- Complete the planned functional, security/RLS, storage, workflow and end-to-end acceptance pass after the remaining online development gaps are closed.
+- Confirm the latest Cloudflare Worker deployment is complete before the release acceptance pass; a successful build alone does not prove deployment completed.
+- Run the full functional, security/RLS, storage, workflow and end-to-end acceptance pass only after the online feature build is complete. Use a controlled isolated test environment; never overwrite either existing church workspace.
 
 ## Testing and offline
 Selected SQL checks, schema/security inspections, database advisor reviews, Edge Function deployments and GitHub production builds have been run during development. The full functional, security/RLS, storage, workflow and end-to-end acceptance phase has not started, per the requested delivery order. The selected Supabase project has existing Auth users and church workspaces, but role-by-role, invitation, restore and cross-tenant workflows still require a controlled acceptance environment. Offline caching, local queues and synchronization remain deferred until online feature completion and acceptance testing.
@@ -486,7 +486,7 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 
 ## Migration archive and security-advisor reconciliation — 30 November 2026
 - Aligned every committed migration filename with its applied Supabase migration version. The four branch-scope migration files were re-applied idempotently to record them in the migration ledger, then renamed to the exact applied versions. The asset migration includes the internal journal-posting permission context.
-- The repository now has 128 migration files and all 128 exactly match the live Supabase migration version/name ledger. Eleven previously missing SQL sources were reconstructed from the live schema, constraints, policies, triggers and function definitions, then committed under their already-applied migration versions. A clean-room migration execution remains part of final acceptance; the backup worker's five-minute cron HTTP job is project-specific and must be configured with the new project's URL and publishable key.
+- The repository now has 129 migration files and all 129 exactly match the live Supabase migration version/name ledger. Eleven previously missing SQL sources were reconstructed from the live schema, constraints, policies, triggers and function definitions, then committed under their already-applied migration versions. A clean-room migration execution remains part of final acceptance; the backup worker's five-minute cron HTTP job is project-specific and must be configured with the new project's URL and publishable key.
 - Four branch-scope migrations are now recorded in the database migration history and match the repository filenames exactly.
 - Security checks confirm all 54 public tables have RLS enabled. The 10 RLS-enabled tables with no policies have no direct `anon` or `authenticated` table privileges and are intentionally accessed only by controlled server-side functions.
 - All public SECURITY DEFINER RPCs except the public QR verifier reject anonymous execution. The public QR verifier intentionally returns only church name, certificate type, registration number, issue time and validity; it exposes no personal identity fields. Thirteen authenticated SECURITY DEFINER operations enforce module/branch permissions and require direct-RPC authorization tests in final acceptance.
@@ -503,7 +503,7 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 
 ## Recovered migration source archive — 30 November 2026
 - Recovered the 11 previously uncommitted SQL migration sources from the live Supabase schema and function definitions. The reconstructed files cover certificate notification deduplication, platform controls/module catalog/support messages, suspension state, private support storage, scheduled backup tables/secrets, backup export/merge restore, restore history, automatic schedule initialization, donation types and multiple support attachments.
-- Confirmed the repository contains 128 SQL migration files and the live Supabase migration ledger contains 121 entries; every version/name pair matches exactly, with no missing database source and no unrecorded repository migration.
+- Confirmed the repository contains 129 SQL migration files and the live Supabase migration ledger contains 121 entries; every version/name pair matches exactly, with no missing database source and no unrecorded repository migration.
 - The recovered scheduled-backup foundation migration intentionally does not hard-code a project URL or publishable key. On a new Supabase project, configure the five-minute pg_cron HTTP call after deploying `platform-backup-worker`; use the new project's publishable key only, never the service-role key.
 - The recovered SQL files have not yet been applied to a clean project. A clean-room migration run, schema diff and backup-worker cron setup remain in the final acceptance phase.
 
@@ -532,7 +532,7 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 
 - Added controlled team-role editing in Team Management. The Church Owner can assign supported church roles; Church Admin cannot promote users to Admin/Branch Admin; Branch Admin can change only permitted non-privileged roles inside the assigned branch. Database trigger enforcement protects direct API updates, and the after-trigger records every role change in the church audit log.
 
-- Migration reconciliation after the team-role guard: 128 repository SQL migration files and 128 live Supabase ledger entries, with all 128 version/name pairs matching exactly.
+- Migration reconciliation after the team-role guard: 129 repository SQL migration files and 129 live Supabase ledger entries, with all 129 version/name pairs matching exactly.
 
 ## Security advisor review — 30 November 2026
 - The 10 RLS-enabled tables with no client policies are server-only identity/platform tables (`church_login_accounts`, backup job secrets/runs/schedules, church controls, Support Owner accounts/audit/messages and login-screen settings). They remain inaccessible through ordinary client RLS; Edge Functions use the service role after explicit authentication and authorization.
@@ -546,3 +546,5 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Corrected the permission editor's Branch Administrator default display to match the database helper: all six actions are available only across the assigned branch's permitted people, certificate, attendance, ministry, asset and inventory modules.
 
 - Expanded church audit coverage to chart of accounts, journal entries/lines, budgets, pledges/allocations, bank reconciliation, inventory, donation types, asset maintenance and depreciation. The audit trigger skips backup-restore transactions so restoring a snapshot does not generate duplicate audit entries; Support Owner restore history remains recorded separately.
+
+- Latest online development additions: user-permission-aware navigation, editable role hierarchy with database guard, church team audit trail, operational audit coverage, and Donation Types permission enforcement. Final build/deployment status is tracked by the latest GitHub Actions run.
