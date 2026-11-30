@@ -518,3 +518,5 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - The temporary `platform-admin-auth` function is now a disabled 410-response stub with no database access; no Platform Super Admin account exists, and the unrequested UI route/component has been removed. The migration history records the add/rollback pair so all 124 migrations remain reproducible and aligned.
 
 - Disabled the legacy `invite-church-member` email endpoint (ACTIVE version 13 returns HTTP 410). The active Team Management workflow uses `create-church-user` with an internal non-deliverable auth alias; staff do not need email addresses or SMTP.
+
+- Restored the requested login footer credits in the live global login settings and changed the UI to render multi-line footer text without appending the old generic credit. The footer now credits NOSHAAB TECH, AI ChatGPT and Ricky Hameed for concept, writing and testing.
