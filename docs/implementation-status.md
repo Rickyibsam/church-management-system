@@ -506,3 +506,9 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Confirmed the repository contains 121 SQL migration files and the live Supabase migration ledger contains 121 entries; every version/name pair matches exactly, with no missing database source and no unrecorded repository migration.
 - The recovered scheduled-backup foundation migration intentionally does not hard-code a project URL or publishable key. On a new Supabase project, configure the five-minute pg_cron HTTP call after deploying `platform-backup-worker`; use the new project's publishable key only, never the service-role key.
 - The recovered SQL files have not yet been applied to a clean project. A clean-room migration run, schema diff and backup-worker cron setup remain in the final acceptance phase.
+
+
+## Notifications module visibility alignment — 30 November 2026
+- Audited all 19 main navigation keys against `platform_module_catalog` and found `notifications` was missing. Because navigation is filtered by the active module catalog, the new Notifications page and header Bell action could be hidden for churches with module filtering enabled.
+- Added the `notifications` module catalog row (Communication / Bell) in migration `20261130122136_add_notifications_module_catalog_entry.sql`.
+- Rechecked the live database: all 19 navigation keys now have an active catalog entry; no unused catalog keys remain.
