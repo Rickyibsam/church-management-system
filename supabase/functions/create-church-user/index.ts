@@ -30,5 +30,19 @@ Deno.serve(async(req)=>{
  if(memberError){await admin.auth.admin.deleteUser(created.user.id);return reply({error:memberError.code==="23505"?"This user is already assigned to the church.":"Unable to assign the user to this church."},400);}
  const {error:mapError}=await admin.from("church_login_accounts").insert({church_id:churchId,user_id:created.user.id,username,auth_email:authEmail,branch_id:branchId,created_by:userData.user.id});
  if(mapError){await admin.from("church_members").delete().eq("id",member.id);await admin.auth.admin.deleteUser(created.user.id);return reply({error:mapError.code==="23505"?"This username is already in use in this church.":"Unable to save the login username."},400);}
+ const {error:auditError}=await admin.from("audit_logs").insert({
+  church_id:churchId,
+  actor_user_id:userData.user.id,
+  action:"team_user_created",
+  table_name:"church_members",
+  record_id:member.id,
+  after_data:{user_id:created.user.id,username,role,status:"active",branch_id:branchId}
+ });
+ if(auditError){
+  await admin.from("church_login_accounts").delete().eq("church_id",churchId).eq("user_id",created.user.id);
+  await admin.from("church_members").delete().eq("id",member.id);
+  await admin.auth.admin.deleteUser(created.user.id);
+  return reply({error:"Unable to record the account creation audit event. The account was rolled back; please try again."},500);
+ }
  return reply({message:"User account created. Share the Church ID, username and temporary password securely."});
 });
