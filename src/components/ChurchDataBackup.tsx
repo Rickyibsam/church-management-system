@@ -8,7 +8,7 @@ const BACKUP_TABLES = [
   "certificate_templates","certificate_document_requirements","certificates","certificate_attachments","certificate_history",
   "church_services","attendance_records","ministries","ministry_members","church_events",
   "pastoral_requests","pastoral_followups",
-  "chart_of_accounts","financial_accounts","donations","expenses","journal_entries","journal_lines",
+  "chart_of_accounts","financial_accounts","donations","donation_types","expenses","journal_entries","journal_lines",
   "financial_budgets","financial_budget_lines","donation_pledges","donation_pledge_allocations","bank_reconciliation_items",
   "church_assets","asset_maintenance","asset_depreciation_entries","inventory_items","inventory_transactions","audit_logs"
 ] as const;
