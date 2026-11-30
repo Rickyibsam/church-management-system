@@ -19,6 +19,8 @@ jobs:
         run: npm install
       - name: Dependency security audit
         run: npm audit --audit-level=moderate
+      - name: Project invariant tests
+        run: npm test
       - name: Build production assets
         env:
           VITE_SUPABASE_URL: https://qgpvtvepneoixuropdlp.supabase.co
