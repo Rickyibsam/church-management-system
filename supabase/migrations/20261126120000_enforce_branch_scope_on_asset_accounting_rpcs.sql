@@ -30,6 +30,7 @@ begin
  insert into public.journal_lines(church_id,journal_entry_id,account_id,description,debit,credit,currency_code) values(v.church_id,v_entry,v_asset,'Remove asset cost',0,v.purchase_cost,v_currency);
  if v_gain_loss>0 then insert into public.journal_lines(church_id,journal_entry_id,account_id,description,debit,credit,currency_code) values(v.church_id,v_entry,v_gain,'Gain on disposal',0,v_gain_loss,v_currency);
  elsif v_gain_loss<0 then insert into public.journal_lines(church_id,journal_entry_id,account_id,description,debit,credit,currency_code) values(v.church_id,v_entry,v_loss,'Loss on disposal',abs(v_gain_loss),0,v_currency); end if;
+ perform set_config('app.asset_accounting_post_rpc','on',true);
  perform public.post_journal_entry(v_entry);
  perform set_config('app.asset_disposal_rpc','on',true);
  update public.church_assets set asset_status='disposed',disposal_date=p_disposal_date,disposal_proceeds=p_proceeds,disposal_gain_loss=v_gain_loss,disposal_cash_account_id=p_cash_account_id where id=v.id;
@@ -71,6 +72,7 @@ begin
  insert into public.journal_lines(church_id,journal_entry_id,account_id,description,debit,credit,currency_code)
  values(v.church_id,v_entry,v_expense_account,'Depreciation expense - '||v.name,v_amount,0,v_currency),
        (v.church_id,v_entry,v_accum_account,'Accumulated depreciation - '||v.name,0,v_amount,v_currency);
+ perform set_config('app.asset_accounting_post_rpc','on',true);
  perform public.post_journal_entry(v_entry);
  insert into public.asset_depreciation_entries(church_id,asset_id,period_end,amount,journal_entry_id,created_by) values(v.church_id,v.id,p_period_end,v_amount,v_entry,auth.uid());
  update public.church_assets set accumulated_depreciation=v_expected where id=v.id;
