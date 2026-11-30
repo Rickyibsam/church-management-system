@@ -127,7 +127,7 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Hosting target changed from Render to Cloudflare Workers Static Assets on the Free plan, using the existing Worker name `church-management-system`.
 - Added `wrangler.jsonc` for the `dist/` Vite output with SPA fallback, plus `cf:dev` and `cf:deploy` scripts.
 - Removed the obsolete Render Blueprint. Supabase remains the selected database, authentication and private file-storage backend; no database migration or data deletion is part of this hosting change.
-- Cloudflare production deployment has not been verified from this repository session. The existing Worker must be connected to this GitHub repository under Settings > Builds, with build command `npm install && npm run build`, deploy command `npx wrangler deploy`, and the two public `VITE_SUPABASE_*` build variables configured.
+- At the time of the initial hosting change, Cloudflare deployment was not yet verified. Subsequent GitHub Actions runs confirmed successful production Worker builds and deployments. The Worker continues to use `npm install && npm run build`, `npx wrangler deploy`, and the browser-safe `VITE_SUPABASE_*` variables.
 
 - Family relationship rules now enforce one household head and one primary contact per family; assigning a relationship as `head` synchronizes the family record's head-member reference.
 
@@ -179,7 +179,7 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Allocation records cannot be edited or deleted through the client. Multiple partial allocations from the same receipt to the same pledge are supported.
 - Added the Donation Pledge Payments workspace for selecting pledges and posted receipts, allocating a payment amount, and reviewing recent allocations.
 - Fixed a malformed currency field declaration in the pledge register discovered during source inspection.
-- This is implementation work only; end-to-end and security testing remain intentionally deferred until online feature development is complete. Production deployment is not confirmed.
+- This was implementation work only at the time of the earlier entry; subsequent production Worker deployments succeeded. End-to-end and security testing remain intentionally deferred until the online feature build is complete.
 - Added a security-invoker pledge balance report showing pledged, allocated and outstanding amounts; it follows the underlying pledge/allocation row-level access rules.
 
 
@@ -189,14 +189,14 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Added database validation so a statement item can only be matched to a posted journal line in the same church and the chart-of-accounts asset mapped to the selected active financial account. A ledger line cannot be reconciled twice.
 - Added the Bank Reconciliation workspace under Finance & Accounting.
 - Supabase migration `20261125072855_bank_statement_reconciliation` is applied and the new table is visible in the selected project.
-- This is a first reconciliation workflow increment. Statement-file import, reconciliation summary/totals, and full verification remain outstanding; the full testing phase is still deferred until online feature completion.
+- This was the first reconciliation increment. CSV statement import and reconciliation summary/totals were added in the subsequent section below; only full functional/security verification remains in the deferred acceptance phase.
 
 ## Operational notifications expansion (online development)
 - Added database-triggered notifications when a journal entry is posted, a financial budget is approved, or a church asset is marked disposed.
 - Notifications are delivered individually to active church owners, administrators, pastors and secretaries, excluding the acting user where available.
 - Notification text is intentionally generic and does not disclose donor, transaction, or confidential pastoral details.
 - Applied Supabase migration `operational_event_notifications` and verified that all three database triggers are installed.
-- This increment has not yet undergone functional/security end-to-end testing; production frontend deployment is not confirmed.
+- This increment had not yet undergone functional/security end-to-end testing when first recorded. Subsequent GitHub Actions runs completed the production build and Cloudflare deployment; end-to-end verification remains deferred.
 
 
 ## Bank statement import and reconciliation reporting (online development)
@@ -211,8 +211,8 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 ## Church data backup export (online development)
 - Added an owner/admin-only JSON data snapshot export in Church Settings.
 - Export is restricted to the selected church workspace and reads through the signed-in user's existing RLS policies. The export includes row counts and a format/version manifest.
-- Authentication credentials are excluded. Private Storage file bytes are not included; document metadata may retain storage paths.
-- This is a data export foundation, not a complete disaster-recovery backup. A safe transactional restore workflow is still outstanding and the UI explicitly warns users not to manually import the snapshot into production.
+- Authentication credentials are excluded. This initial export did not include private Storage file bytes; subsequent version 5 backup work added private Storage files with explicit size/path limits.
+- This initial increment was only a data-export foundation. Subsequent version 5 work added an owner-only transactional restore RPC, storage manifest validation, upload rollback/recovery behavior and a new-empty-workspace requirement.
 - Full backup/restore verification remains part of the deferred acceptance and security test phase.
 
 
@@ -355,7 +355,7 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Restore preserves original family codes, certificate numbering sequences, chart-of-account hierarchy, member/family links and certificate correction chains. Inventory history is replayed chronologically and checked for negative running balances.
 - Private documents and branding files are uploaded to the target church paths before the database transaction. If file upload or the database transaction fails, uploaded files are removed as a compensating rollback. PostgreSQL data is atomic; Supabase Storage and PostgreSQL cannot share one cross-service ACID transaction.
 - The UI accepts version 5 JSON backups, validates row/file counts and sizes, and requires explicit confirmation before restoring. Safety limits: 100,000 database records, 2,000 files and 50 MB storage data.
-- **Restore is implemented but not yet functionally tested.** The selected Supabase project currently has no Auth users or church workspaces, so a real owner-to-empty-workspace restore test cannot be run until the first owner account and test workspaces exist. Full restore, storage cleanup and failure-injection tests remain in the planned acceptance phase.
+- **Restore is implemented but not yet functionally tested.** The earlier note that the selected project had no Auth users or church workspaces is superseded: the live project now has 3 Auth users, 2 church workspaces and the registered Support Owner. A controlled restore into a separate new empty target workspace remains a final acceptance requirement; existing workspaces must not be overwritten.
 
 - Version 5 restore now validates the exact storage object manifest, bucket, target path, file count and byte totals inside the database restore transaction; direct RPC calls cannot skip the file upload step.
 
@@ -426,7 +426,7 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 ## Platform Support Owner console
 - A separate Supporting Portal tab, Support Owner login, one-time bootstrap registration and church-directory overview are implemented. This identity is separate from every church account and is not assigned ordinary church-admin permissions.
 - The singleton database record prevents a second Support Owner registration. The Edge Function validates the Support Owner role and singleton account before returning cross-church directory data.
-- The initial Support Owner must still be registered after `SUPPORT_BOOTSTRAP_KEY` and `APP_ALLOWED_ORIGIN` are configured. Additional support operations (for example, audited account recovery or support tickets) are not included in this first directory-only console and must not be assumed available.
+- The singleton Support Owner was registered in the selected project; never run the one-time registration again. Subsequent work added audited account recovery, bulk password-reset history, church access/plan controls, backup scheduling/restore history, demo-request inbox and support replies.
 
 
 ## Branch authorization hardening — 26 November 2026
