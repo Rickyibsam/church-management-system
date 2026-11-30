@@ -461,3 +461,11 @@ GitHub TypeScript/Vite production builds and selected SQL safety checks have bee
 - Confirmed the scheduled backup worker is ACTIVE, the five-minute `pg_cron` job is enabled, the private job token is configured, recent worker HTTP calls returned 200 without timeout, and five completed backup records exist. A controlled restore remains part of the final acceptance-testing phase.
 - The Supabase security advisor still reports pre-existing security-definer RPC notices and intentionally server-only tables with RLS but no direct client policies. These are not to be “fixed” by adding permissive policies; each RPC must be reviewed against its authorization checks before changing grants.
 - The Cloudflare workflow for the Support Portal UI and documentation is running; production deployment is not claimed until the latest workflow finishes successfully.
+
+
+## Asset accounting permission alignment — 30 November 2026
+- Corrected an authorization mismatch where asset depreciation/disposal checked `assets:approve` plus `accounts:edit`, but their nested journal posting call also demanded `accounts:approve`. The UI exposed the asset action based on the asset approval permission, so this could reject valid users unexpectedly.
+- Added a transaction-local internal posting context used only by the protected asset depreciation/disposal RPCs. The parent RPCs still require asset approval, accounts edit permission and branch access; direct journal posting still requires `accounts:approve`.
+- Journal balance, minimum line count, active same-church account validation and posted-entry locking remain enforced.
+- Applied and committed migration `20261130172000_align_asset_posting_permissions.sql`. Database definition checks confirmed the internal context is present in both asset RPCs and the journal posting permission gate.
+- Runtime role-based posting checks remain part of the final acceptance phase; no financial entries were created during this development change.
