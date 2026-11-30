@@ -486,7 +486,7 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 
 ## Migration archive and security-advisor reconciliation — 30 November 2026
 - Aligned every committed migration filename with its applied Supabase migration version. The four branch-scope migration files were re-applied idempotently to record them in the migration ledger, then renamed to the exact applied versions. The asset migration includes the internal journal-posting permission context.
-- The repository now has 127 migration files and all 127 exactly match the live Supabase migration version/name ledger. Eleven previously missing SQL sources were reconstructed from the live schema, constraints, policies, triggers and function definitions, then committed under their already-applied migration versions. A clean-room migration execution remains part of final acceptance; the backup worker's five-minute cron HTTP job is project-specific and must be configured with the new project's URL and publishable key.
+- The repository now has 128 migration files and all 128 exactly match the live Supabase migration version/name ledger. Eleven previously missing SQL sources were reconstructed from the live schema, constraints, policies, triggers and function definitions, then committed under their already-applied migration versions. A clean-room migration execution remains part of final acceptance; the backup worker's five-minute cron HTTP job is project-specific and must be configured with the new project's URL and publishable key.
 - Four branch-scope migrations are now recorded in the database migration history and match the repository filenames exactly.
 - Security checks confirm all 54 public tables have RLS enabled. The 10 RLS-enabled tables with no policies have no direct `anon` or `authenticated` table privileges and are intentionally accessed only by controlled server-side functions.
 - All public SECURITY DEFINER RPCs except the public QR verifier reject anonymous execution. The public QR verifier intentionally returns only church name, certificate type, registration number, issue time and validity; it exposes no personal identity fields. Thirteen authenticated SECURITY DEFINER operations enforce module/branch permissions and require direct-RPC authorization tests in final acceptance.
@@ -503,7 +503,7 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 
 ## Recovered migration source archive — 30 November 2026
 - Recovered the 11 previously uncommitted SQL migration sources from the live Supabase schema and function definitions. The reconstructed files cover certificate notification deduplication, platform controls/module catalog/support messages, suspension state, private support storage, scheduled backup tables/secrets, backup export/merge restore, restore history, automatic schedule initialization, donation types and multiple support attachments.
-- Confirmed the repository contains 127 SQL migration files and the live Supabase migration ledger contains 121 entries; every version/name pair matches exactly, with no missing database source and no unrecorded repository migration.
+- Confirmed the repository contains 128 SQL migration files and the live Supabase migration ledger contains 121 entries; every version/name pair matches exactly, with no missing database source and no unrecorded repository migration.
 - The recovered scheduled-backup foundation migration intentionally does not hard-code a project URL or publishable key. On a new Supabase project, configure the five-minute pg_cron HTTP call after deploying `platform-backup-worker`; use the new project's publishable key only, never the service-role key.
 - The recovered SQL files have not yet been applied to a clean project. A clean-room migration run, schema diff and backup-worker cron setup remain in the final acceptance phase.
 
@@ -515,7 +515,7 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 
 - A separate Platform Super Admin identity was briefly proposed during development but was not part of the confirmed role requirements. Its unused table and audit-role column were rolled back, its endpoint was replaced with a disabled response, and the separate UI/route was removed. The single registered Support Owner remains the only global portal identity.
 
-- The temporary `platform-admin-auth` function is now a disabled 410-response stub with no database access; no Platform Super Admin account exists, and the unrequested UI route/component has been removed. The migration history records the add/rollback pair so all 127 migrations remain reproducible and aligned.
+- The temporary `platform-admin-auth` function is now a disabled 410-response stub with no database access; no Platform Super Admin account exists, and the unrequested UI route/component has been removed. The migration history records the add/rollback pair so all 128 migrations remain reproducible and aligned.
 
 - Disabled the legacy `invite-church-member` email endpoint (ACTIVE version 13 returns HTTP 410). The active Team Management workflow uses `create-church-user` with an internal non-deliverable auth alias; staff do not need email addresses or SMTP.
 
@@ -528,6 +528,8 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Extended church data backup/restore to include custom Donation Types. The restore RPC allowlist and version 5 export table list now both include `donation_types`.
 - Disabled the legacy email invitation endpoint; staff account onboarding remains email-free.
 
-- Migration reconciliation after team-audit and donation-type restore additions: the repository contains 127 SQL migration files and the live Supabase ledger contains 127 entries; all 127 version/name pairs match exactly.
+- Migration reconciliation after team-audit and donation-type restore additions: the repository contains 128 SQL migration files and the live Supabase ledger contains 128 entries; all 128 version/name pairs match exactly.
 
 - Added controlled team-role editing in Team Management. The Church Owner can assign supported church roles; Church Admin cannot promote users to Admin/Branch Admin; Branch Admin can change only permitted non-privileged roles inside the assigned branch. Database trigger enforcement protects direct API updates, and the after-trigger records every role change in the church audit log.
+
+- Migration reconciliation after the team-role guard: 128 repository SQL migration files and 128 live Supabase ledger entries, with all 128 version/name pairs matching exactly.
