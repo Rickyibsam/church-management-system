@@ -533,3 +533,10 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Added controlled team-role editing in Team Management. The Church Owner can assign supported church roles; Church Admin cannot promote users to Admin/Branch Admin; Branch Admin can change only permitted non-privileged roles inside the assigned branch. Database trigger enforcement protects direct API updates, and the after-trigger records every role change in the church audit log.
 
 - Migration reconciliation after the team-role guard: 128 repository SQL migration files and 128 live Supabase ledger entries, with all 128 version/name pairs matching exactly.
+
+## Security advisor review — 30 November 2026
+- The 10 RLS-enabled tables with no client policies are server-only identity/platform tables (`church_login_accounts`, backup job secrets/runs/schedules, church controls, Support Owner accounts/audit/messages and login-screen settings). They remain inaccessible through ordinary client RLS; Edge Functions use the service role after explicit authentication and authorization.
+- The 12 authenticated SECURITY DEFINER workflow RPCs flagged by the advisor were inspected. They require active church permissions; branch-scoped workflows also validate branch access. They are intentional transactional operations for posting journals/donations/expenses/budgets/assets, certificate workflows and pledge allocations. They are not granted to anon.
+- `verify_certificate` is intentionally callable by anon for QR verification and returns only church name, certificate type, registration number, issue timestamp and validity; it does not return personal names, CNICs or private attachments.
+- `pg_net` remains in the public schema because the enabled five-minute backup cron calls `net.http_post`; moving the extension without migrating the cron command would break scheduled backups.
+- Leaked-password protection remains an account-plan limitation on the current Free-tier Supabase setup; application password minimums remain enforced. Revisit this setting only if the Supabase plan supports it.
