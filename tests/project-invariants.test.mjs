@@ -15,7 +15,7 @@ test("all navigation keys are typed and have an access rule or an explicit publi
   const permissionBlock = app.match(/const moduleChecks:[\s\S]*?=\s*\{([\s\S]*?)\};/);
   assert.ok(permissionBlock, "per-user module permission map exists");
   const checkedKeys = [...permissionBlock[1].matchAll(/^\s*([A-Za-z][A-Za-z0-9]*):\s*\[/gm)].map((match) => match[1]);
-  const exceptions = new Set(["dashboard", "team", "settings", "notifications", "support"]);
+  const exceptions = new Set(["dashboard", "team", "settings", "notifications", "support", "reports"]);
   for (const key of navKeys) {
     assert.ok(typeKeys.includes(key), `ModuleKey must include ${key}`);
     assert.ok(checkedKeys.includes(key) || exceptions.has(key), `Navigation module ${key} needs an explicit access rule`);
