@@ -161,3 +161,5 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Verify the service role has no UPDATE/DELETE table privileges. In an isolated database-owner test session, attempt UPDATE/DELETE and verify the append-only trigger rejects the mutation and the original event remains unchanged.
 
 - Configure the five-minute `platform-backup-worker` pg_cron HTTP job in the clean test project using that project's own URL and publishable key; verify the worker authenticates with its database-stored private job token and never uses the service-role key in the cron command.
+
+- Compare every main navigation key in `src/App.tsx` with the active `platform_module_catalog`; verify all 19 keys exist and that disabled modules are hidden consistently without breaking header navigation.
