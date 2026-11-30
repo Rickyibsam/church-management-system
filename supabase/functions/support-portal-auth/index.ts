@@ -53,6 +53,23 @@ Deno.serve(async (req) => {
     return { error: null, user: auth.user, account };
   }
 
+  if (action === "submit_demo_request") {
+    const churchName = String((body as Record<string, unknown>).churchName ?? "").trim().slice(0, 150);
+    const address = String((body as Record<string, unknown>).address ?? "").trim().slice(0, 500);
+    const contactNumber = String((body as Record<string, unknown>).contactNumber ?? "").trim().slice(0, 30);
+    const message = String((body as Record<string, unknown>).message ?? "").trim().slice(0, 2000);
+    if (churchName.length < 2 || address.length < 5 || contactNumber.replace(/[^0-9+]/g, "").length < 7 || message.length < 5)
+      return reply({ error: "Please provide a valid church name, address, contact number and message." }, 400);
+    const bodyText = ["CHURCH360 DEMO REQUEST", "Church name: " + churchName, "Church address: " + address, "Contact number: " + contactNumber, "Message: " + message].join("\\n");
+    const { error } = await admin.from("platform_support_messages").insert({
+      church_id: null, sender_user_id: null, sender_label: "Demo Request — " + churchName,
+      direction: "inbound", message_kind: "demo_request", body: bodyText,
+      is_read: false
+    });
+    if (error) return reply({ error: "Your request could not be saved. Please try again later." }, 500);
+    return reply({ message: "Demo request submitted successfully." });
+  }
+
   if (action === "register") {
     const username = body.username?.trim();
     const password = body.password ?? "";
