@@ -522,3 +522,8 @@ Selected SQL checks, schema/security inspections, database advisor reviews, Edge
 - Restored the requested login footer credits in the live global login settings and changed the UI to render multi-line footer text without appending the old generic credit. The footer now credits NOSHAAB TECH, AI ChatGPT and Ricky Hameed for concept, writing and testing.
 
 - Removed the configured login logo image from the live login screen while retaining the full background wallpaper and multi-line NOSHAAB TECH credit footer. The login designer now defaults to no logo; a logo appears only when explicitly enabled.
+
+- Added per-user navigation filtering using the authenticated member's server-side `can_church_action(..., 'view')` permissions. Dashboard, personal notifications and church support remain available to active members; Team is limited to owner/admin/branch-admin, Settings to owner/admin, and Reports appears only when at least one report source is viewable. The active route falls back to an allowed module after permission or workspace changes.
+- Added append-only church audit events for membership create/role/status/branch/removal changes and custom permission changes. Staff account creation and password resets now write church audit records; passwords and credential values are never stored. Failed account-creation audit writes roll back the new Auth user, membership and username mapping.
+- Extended church data backup/restore to include custom Donation Types. The restore RPC allowlist and version 5 export table list now both include `donation_types`.
+- Disabled the legacy email invitation endpoint; staff account onboarding remains email-free.
