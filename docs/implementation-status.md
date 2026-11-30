@@ -467,7 +467,7 @@ GitHub TypeScript/Vite production builds and selected SQL safety checks have bee
 - Corrected an authorization mismatch where asset depreciation/disposal checked `assets:approve` plus `accounts:edit`, but their nested journal posting call also demanded `accounts:approve`. The UI exposed the asset action based on the asset approval permission, so this could reject valid users unexpectedly.
 - Added a transaction-local internal posting context used only by the protected asset depreciation/disposal RPCs. The parent RPCs still require asset approval, accounts edit permission and branch access; direct journal posting still requires `accounts:approve`.
 - Journal balance, minimum line count, active same-church account validation and posted-entry locking remain enforced.
-- Applied and committed migration `20261130172000_align_asset_posting_permissions.sql`. Database definition checks confirmed the internal context is present in both asset RPCs and the journal posting permission gate.
+- Applied and committed migration `20261130120640_align_asset_posting_permissions.sql`. Database definition checks confirmed the internal context is present in both asset RPCs and the journal posting permission gate.
 - Runtime role-based posting checks remain part of the final acceptance phase; no financial entries were created during this development change.
 
 
@@ -479,5 +479,5 @@ GitHub TypeScript/Vite production builds and selected SQL safety checks have bee
 
 ## Platform foreign-key indexing — 30 November 2026
 - Re-ran the Supabase Performance Advisor after adding the Support Owner audit and platform operations tables. It identified 11 missing FK indexes across backup history, schedules, platform module mapping, support messages and Support Owner audit history.
-- Added all 11 covering indexes in migration `20261130174500_index_platform_foreign_keys.sql` and applied it to the selected Supabase project.
+- Added all 11 covering indexes in migration `20261130120804_index_platform_foreign_keys.sql` and applied it to the selected Supabase project.
 - Re-ran the Performance Advisor: the unindexed-foreign-key finding is now absent. Remaining notices are unused indexes, expected because the project has only a small amount of operational test data; indexes are retained for expected production access paths.
