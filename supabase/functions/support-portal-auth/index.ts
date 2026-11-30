@@ -438,7 +438,7 @@ Deno.serve(async (req) => {
     }, { onConflict: "church_id" });
     if (error) return reply({ error: "Unable to save backup schedule." }, 500);
     await writeSupportAudit({ action: "backup_schedule_updated", churchId, details: { frequency, runTime, timezone, retentionCount } });
-    return reply({ message: "Backup schedule saved. Automatic execution will be enabled after the backup worker is deployed and verified." });
+    return reply({ message: "Backup schedule saved. The deployed worker checks due schedules every five minutes; confirm the first run during acceptance testing." });
   }
 
   if (action === "restore_backup") {
