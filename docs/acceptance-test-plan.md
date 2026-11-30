@@ -182,3 +182,5 @@ Never use real CNIC scans, medical/pastoral details or donor financial data in t
 - Change a team member's role as Church Owner, Church Admin and Branch Admin. Verify each role hierarchy rule at both the UI and direct Data API/RLS boundary; confirm every accepted change is recorded in `audit_logs`.
 
 - Verify Donation Types create, edit, activate/deactivate and delete actions are independently enabled/denied according to the user's `donations` action permissions, including direct API requests.
+
+- Compare the Branch Administrator permission matrix defaults with the database `can_church_action` results for all six actions and each permitted/restricted module.
