@@ -21,6 +21,7 @@ import CertificateTemplateAssets from "./components/CertificateTemplateAssets";
 import ChurchDataBackup from "./components/ChurchDataBackup";
 import SupportPortal from "./components/SupportPortal";
 import ChurchSupportContact from "./components/ChurchSupportContact";
+import NotificationsInbox from "./components/NotificationsInbox";
 
 const nav: { key: ModuleKey; label: string; icon: typeof Home; group: string }[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
@@ -40,6 +41,7 @@ const nav: { key: ModuleKey; label: string; icon: typeof Home; group: string }[]
   { key: "assets", label: "Assets & Inventory", icon: Building2, group: "Management" },
   { key: "reports", label: "Reports & Audit", icon: Activity, group: "Management" },
   { key: "settings", label: "Settings", icon: Settings, group: "Management" },
+  { key: "notifications", label: "Notifications", icon: Bell, group: "Communication" },
   { key: "support", label: "Support Inbox", icon: MessageCircle, group: "Communication" }
 ];
 
@@ -269,7 +271,7 @@ function App() {
     </aside>
 
     <main className="main-area">
-      <header className="topbar"><div className="top-left"><button className="icon-button menu-toggle" onClick={() => setSidebarOpen(true)}><Menu/></button><div><div className="breadcrumbs">Workspace <span>/</span> {activeItem.label}</div><h1>{activeItem.label}</h1></div></div><div className="top-actions"><span className={isSupabaseConfigured ? "connection online" : "connection"}><i/> {isSupabaseConfigured ? "Supabase configured" : "Setup required"}</span><button className="icon-button" title="Notifications" onClick={()=>setActive("reports")}><Bell/></button>{userEmail ? <button className="user-chip" onClick={signOut}><span className="user-avatar">{userEmail[0]?.toUpperCase()}</span><span>{userEmail}</span><LogOut size={15}/></button> : <button className="primary-button small" onClick={() => setAuthOpen(true)}>Sign in</button>}</div></header>
+      <header className="topbar"><div className="top-left"><button className="icon-button menu-toggle" onClick={() => setSidebarOpen(true)}><Menu/></button><div><div className="breadcrumbs">Workspace <span>/</span> {activeItem.label}</div><h1>{activeItem.label}</h1></div></div><div className="top-actions"><span className={isSupabaseConfigured ? "connection online" : "connection"}><i/> {isSupabaseConfigured ? "Supabase configured" : "Setup required"}</span><button className="icon-button" title="Notifications" onClick={()=>setActive("notifications")}><Bell/></button>{userEmail ? <button className="user-chip" onClick={signOut}><span className="user-avatar">{userEmail[0]?.toUpperCase()}</span><span>{userEmail}</span><LogOut size={15}/></button> : <button className="primary-button small" onClick={() => setAuthOpen(true)}>Sign in</button>}</div></header>
 
       <div className="content">
         {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice("")}><X size={15}/></button></div>}
@@ -286,7 +288,7 @@ function App() {
           active === "finance" ? <OperationsHub churchId={churchId} kind="finance"/> : active === "donations" ? <DonationsModule churchId={churchId}/> : active === "donationTypes" ? <DonationTypesModule churchId={churchId}/> :
           active === "assets" ? <OperationsHub churchId={churchId} kind="assets"/> :
           active === "reports" ? <OperationsHub churchId={churchId} kind="reports"/> :
-          active === "support" ? <ChurchSupportContact churchId={churchId} fullPage/> : <SettingsPage churchId={churchId}/>}
+          active === "support" ? <ChurchSupportContact churchId={churchId} fullPage/> : active === "notifications" ? <NotificationsInbox churchId={churchId}/> : <SettingsPage churchId={churchId}/>}
       </div>
     </main>
 
