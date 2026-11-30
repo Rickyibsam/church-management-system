@@ -189,6 +189,17 @@ Deno.serve(async (req) => {
   const auth = await requireOwner();
   if (auth.error || !auth.user) return reply({ error: auth.error }, 403);
 
+  if (action === "demo_requests") {
+    const { data, error } = await admin.from("platform_support_messages")
+      .select("id,church_id,sender_user_id,sender_label,direction,message_kind,body,attachment_name,attachment_mime_type,attachment_size_bytes,is_read,created_at")
+      .eq("message_kind", "demo_request")
+      .eq("direction", "inbound")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) return reply({ error: "Unable to load public demo requests." }, 500);
+    return reply({ requests: data ?? [] });
+  }
+
   if (action === "create_support_attachment_upload") {
     const churchId = body.churchId?.trim();
     const fileName = String(body.fileName ?? "attachment").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
