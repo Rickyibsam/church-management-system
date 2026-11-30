@@ -2,8 +2,12 @@
 
 Project ref: `qgpvtvepneoixuropdlp`.
 
-The foundational schema migration was applied directly to the dedicated project as `20261124073750_church_management_core_schema`. Its complete SQL source is being consolidated into the versioned migration directory before clean-environment bootstrap. Subsequent versioned migrations are stored here.
+The live project has 124 recorded migrations. The repository now contains 124 SQL migration files with exact version/name matches to the Supabase migration ledger. Eleven previously missing SQL sources were reconstructed from the live schema and function definitions. A clean-environment migration run and schema comparison remain part of final acceptance; do not apply migrations to production without reviewing the current ledger first.
 
-Private Storage bucket: `church-private-documents`. Never make this bucket public or upload real identity documents into GitHub.
+Private Storage buckets include `church-private-documents`, `support-attachments` and `platform-backups`. Never make identity-document or backup buckets public, and never upload real identity documents or service-role keys into GitHub.
 
-Apply migrations only after reviewing the target project and current migration history. The live project currently has the foundational schema, secure church onboarding and certificate numbering migrations applied.
+Church registration requires one official church email. Staff accounts are created through `create-church-user` using Church ID + username + password; individual staff email addresses and SMTP are not required. The legacy `invite-church-member` email endpoint is disabled.
+
+The scheduled backup worker is deployed. On a clean Supabase project, configure the five-minute `platform-backup-worker` pg_cron HTTP job with that project's URL and publishable key after deploying the Edge Function. Never place the service-role key in a cron command or frontend build variable.
+
+Apply migrations only after reviewing the target project and current migration history.
