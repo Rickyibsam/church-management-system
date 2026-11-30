@@ -335,14 +335,20 @@ Deno.serve(async (req) => {
       }
     } else {
       const states = Array.isArray(existing?.suspended_user_state) ? existing.suspended_user_state : [];
+      const failedUserIds: string[] = [];
       for (const state of states) {
-        await admin.from("church_login_accounts").update({ is_active: Boolean(state.is_active) }).eq("church_id", churchId).eq("user_id", state.user_id);
-        await admin.from("church_members").update({ status: state.membership_status }).eq("church_id", churchId).eq("user_id", state.user_id);
+        const accountUpdate = await admin.from("church_login_accounts").update({ is_active: Boolean(state.is_active) }).eq("church_id", churchId).eq("user_id", state.user_id);
+        const memberUpdate = await admin.from("church_members").update({ status: state.membership_status }).eq("church_id", churchId).eq("user_id", state.user_id);
+        if (accountUpdate.error || memberUpdate.error) failedUserIds.push(String(state.user_id));
       }
       const { error } = await admin.from("platform_church_controls").upsert({
         church_id: churchId, access_status: "active", suspended_user_state: [], updated_by: auth.user.id, updated_at: new Date().toISOString()
       }, { onConflict: "church_id" });
       if (error) return reply({ error: "Unable to reactivate church access." }, 500);
+      if (failedUserIds.length) {
+        await writeSupportAudit({ action: "church_access_reactivate", churchId, outcome: "partial", details: { restoredUserCount: states.length - failedUserIds.length, failedUserIds } });
+        return reply({ error: "Church access is active, but " + failedUserIds.length + " user account(s) could not be fully restored. Review the Support Owner audit history." }, 500);
+      }
     }
     await writeSupportAudit({ action: status === "suspended" ? "church_access_suspend" : "church_access_reactivate", churchId, details: { previousStatus: existing?.access_status ?? "active", newStatus: status } });
     return reply({ message: status === "suspended" ? "Church access suspended. Its saved account states can be restored when reactivated." : "Church access reactivated using its saved account states." });
