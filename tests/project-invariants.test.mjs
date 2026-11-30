@@ -1,0 +1,87 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const read = (path) => readFileSync(join(process.cwd(), path), "utf8");
+
+test("all navigation keys are typed and have an access rule or an explicit public-member exception", () => {
+  const app = read("src/App.tsx");
+  const types = read("src/types.ts");
+  const navBlock = app.match(/const nav:[\\s\\S]*?=\\s*\\[([\\s\\S]*?)\\];/);
+  assert.ok(navBlock, "main navigation declaration exists");
+  const navKeys = [...navBlock[1].matchAll(/key:\\s*"([^"]+)"/g)].map((match) => match[1]);
+  const typeKeys = [...types.matchAll(/"([A-Za-z][A-Za-z0-9]*)"/g)].map((match) => match[1]);
+  const permissionBlock = app.match(/const moduleChecks:[\\s\\S]*?=\\s*\\{([\\s\\S]*?)\\};/);
+  assert.ok(permissionBlock, "per-user module permission map exists");
+  const checkedKeys = [...permissionBlock[1].matchAll(/^\\s*([A-Za-z][A-Za-z0-9]*):\\s*\\[/gm)].map((match) => match[1]);
+  const exceptions = new Set(["dashboard", "team", "settings", "notifications", "support"]);
+  for (const key of navKeys) {
+    assert.ok(typeKeys.includes(key), `ModuleKey must include ${key}`);
+    assert.ok(checkedKeys.includes(key) || exceptions.has(key), `Navigation module ${key} needs an explicit access rule`);
+  }
+});
+
+test("church backup export and transactional restore use exactly the same table set", () => {
+  const backup = read("src/components/ChurchDataBackup.tsx");
+  const backupBlock = backup.match(/const BACKUP_TABLES = \\[([\\s\\S]*?)\\] as const/);
+  assert.ok(backupBlock, "backup table list exists");
+  const exported = [...backupBlock[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  const migrationName = readdirSync("supabase/migrations").find((name) => name.endsWith("_include_donation_types_in_church_backup_restore.sql"));
+  assert.ok(migrationName, "version 5 restore allowlist migration exists");
+  const restore = read(join("supabase/migrations", migrationName));
+  const restoreBlock = restore.match(/v_order text\\[\\]:=array\\[([\\s\\S]*?)\\];/);
+  assert.ok(restoreBlock, "transactional restore table order exists");
+  const restored = [...restoreBlock[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  assert.equal(new Set(exported).size, exported.length, "backup table list contains no duplicates");
+  assert.equal(new Set(restored).size, restored.length, "restore table list contains no duplicates");
+  assert.deepEqual([...exported].sort(), [...restored].sort(), "every exported table must be restored and vice versa");
+});
+
+test("staff onboarding stays email-free and validates church role and branch server-side", () => {
+  const fn = read("supabase/functions/create-church-user/index.ts");
+  assert.match(fn, /auth\\.getUser\\(\\)/);
+  assert.match(fn, /church_members/);
+  assert.match(fn, /callerMembership\\.role/);
+  assert.match(fn, /login\\.church360\\.invalid/);
+  assert.match(fn, /Only the Church Owner can create another administrator/);
+  assert.match(fn, /Branch Administrators can create only/);
+  assert.match(fn, /audit_logs/);
+});
+
+test("church role changes are guarded in the database and audit history", () => {
+  const migration = readdirSync("supabase/migrations").find((name) => name.endsWith("_guard_church_member_role_changes.sql"));
+  assert.ok(migration);
+  const sql = read(join("supabase/migrations", migration));
+  assert.match(sql, /guard_church_member_role_change/);
+  assert.match(sql, /Only the Church Owner can assign Administrator or Branch Administrator roles/);
+  assert.match(sql, /Branch Administrator/);
+  const audit = read("supabase/migrations/20261130124924_audit_church_team_membership_and_permissions.sql");
+  assert.match(audit, /team_member_role_changed/);
+  assert.match(audit, /team_permission_changed/);
+});
+
+test("Donation Types UI follows create, edit and delete action permissions", () => {
+  const component = read("src/components/DonationTypesModule.tsx");
+  assert.match(component, /can_church_action/);
+  for (const action of ["create", "edit", "delete"]) assert.match(component, new RegExp(`"${action}"`));
+  assert.match(component, /disabled={!canEdit}/);
+  assert.match(component, /disabled={!canDelete}/);
+});
+
+test("migration files are uniquely versioned and use the Supabase migration naming format", () => {
+  const files = readdirSync("supabase/migrations").filter((name) => name.endsWith(".sql"));
+  const versions = files.map((name) => {
+    assert.match(name, /^\\d{14}_[a-z0-9_]+\\.sql$/);
+    return name.slice(0, 14);
+  });
+  assert.equal(new Set(versions).size, versions.length, "migration versions must be unique");
+});
+
+test("browser source never includes a Supabase service-role secret", () => {
+  const sourceFiles = readdirSync("src", { recursive: true }).filter((name) => String(name).endsWith(".ts") || String(name).endsWith(".tsx"));
+  for (const file of sourceFiles) {
+    const content = read(join("src", file));
+    assert.doesNotMatch(content, /SUPABASE_SERVICE_ROLE_KEY/);
+  }
+});
