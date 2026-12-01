@@ -123,3 +123,18 @@ test("dashboard does not disguise failed data loads as zero and keeps currencies
   assert.match(dashboard[0], /availableNavKeys\.includes/);
   assert.doesNotMatch(dashboard[0], /Development roadmap/);
 });
+
+
+test("dashboard metrics and alerts are limited to modules the signed-in account can view", () => {
+  const app = read("src/App.tsx");
+  const dashboard = app.match(/function Dashboard\([\s\S]*?\n}\n\nfunction Certificates/);
+  assert.ok(dashboard, "dashboard component exists");
+  for (const key of ["members", "families", "certificates", "attendance", "donations"]) {
+    assert.ok(dashboard[0].includes(`availableNavKeys.includes("${key}")`), `${key} metrics must be permission-gated`);
+  }
+  assert.match(dashboard[0], /stats\.filter\(s=>!s\.target\|\|availableNavKeys\.includes\(s\.target\)\)/);
+  assert.match(dashboard[0], /availableNavKeys\.includes\("pastoral"\)/);
+  assert.match(dashboard[0], /availableNavKeys\.includes\("finance"\)/);
+  assert.match(dashboard[0], /availableNavKeys\.includes\("assets"\)/);
+  assert.match(dashboard[0], /availableNavKeys\.includes\("events"\)/);
+});
