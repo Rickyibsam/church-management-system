@@ -203,6 +203,10 @@ begin
  if new.member_id is not null then
   select * into v_member from public.members m where m.id=new.member_id and m.church_id=new.church_id;
   if not found then raise exception 'The selected member does not belong to this church.'; end if;
+  if not exists(select 1 from public.family_relationships fr where fr.church_id=new.church_id and fr.member_id=new.member_id and fr.relationship in ('child','son','daughter')) then
+   raise exception 'Only children already registered in a church family can be linked here. Register other children directly in Sunday School.';
+  end if;
+  if v_member.branch_id is not null then new.branch_id:=v_member.branch_id; end if;
   new.first_name:=v_member.first_name;
   new.last_name:=v_member.last_name;
   new.date_of_birth:=v_member.date_of_birth;
