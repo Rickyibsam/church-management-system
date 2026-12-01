@@ -37,7 +37,7 @@ export default function WidowsWelfareModule({churchId}:{churchId:string|null}) {
   </div>
   <div className="notice">Keep beneficiary case details confidential. Only authorized welfare and finance staff should access these records. Record assistance only after the church's approval process.</div>
   <DataModule churchId={churchId} table="welfare_beneficiaries" permissionModule="welfare" title="Beneficiary register" description="Register a church member by linking their Member ID, or add an external beneficiary without creating a church membership record." fields={[
-   {name:"member_id",label:"Existing church member (optional)",lookup:{table:"members",labelField:"member_number"}},
+   {name:"member_id",label:"Existing church member (optional)",lookup:{table:"welfare_member_lookup",labelField:"member_number"}},
    {name:"full_name",label:"Beneficiary full name",required:true},{name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},
    {name:"contact_number",label:"Contact number"},{name:"address",label:"Address"},{name:"dependents_count",label:"Number of dependents",type:"number"},
    {name:"eligibility_status",label:"Eligibility review",options:["pending","under_review","eligible","ineligible","suspended"].map(x=>({value:x,label:x}))},
