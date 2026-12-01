@@ -25,20 +25,29 @@ create table if not exists public.sunday_school_students (
  last_name text,
  date_of_birth date,
  gender text check(gender is null or gender in ('male','female','other','unspecified')),
- guardian_name text,
- guardian_phone text,
- guardian_relationship text,
- emergency_contact text,
- allergies_or_medical_notes text,
- consent_status text not null default 'pending' check(consent_status in ('pending','granted','declined')),
- photo_permission boolean not null default false,
- pickup_authorized_people text not null default '',
  enrollment_status text not null default 'active' check(enrollment_status in ('active','inactive','transferred')),
  created_at timestamptz not null default now(),
  unique(church_id,id)
 );
 create unique index if not exists sunday_school_one_profile_per_member
  on public.sunday_school_students(church_id,member_id) where member_id is not null;
+create table if not exists public.sunday_school_student_safety (
+ id uuid primary key default gen_random_uuid(),
+ church_id uuid not null references public.churches(id) on delete cascade,
+ branch_id uuid references public.church_branches(id) on delete set null,
+ student_id uuid not null references public.sunday_school_students(id) on delete cascade,
+ guardian_name text not null,
+ guardian_phone text not null,
+ guardian_relationship text,
+ emergency_contact text,
+ allergies_or_medical_notes text,
+ consent_status text not null default 'pending' check(consent_status in ('pending','granted','declined')),
+ photo_permission boolean not null default false,
+ pickup_authorized_people text not null default '',
+ safety_notes text,
+ created_at timestamptz not null default now(),
+ unique(church_id,student_id)
+);
 create table if not exists public.sunday_school_sessions (
  id uuid primary key default gen_random_uuid(),
  church_id uuid not null references public.churches(id) on delete cascade,
@@ -133,8 +142,8 @@ create index if not exists welfare_fund_transactions_church_date_idx on public.w
 do $$
 declare t text; m text;
 begin
- foreach t in array array['sunday_school_classes','sunday_school_students','sunday_school_sessions','sunday_school_attendance','welfare_beneficiaries','welfare_assistance','welfare_fund_transactions'] loop
-  m:=case when t like 'sunday_school_%' then 'sunday_school' else 'welfare' end;
+ foreach t in array array['sunday_school_classes','sunday_school_students','sunday_school_student_safety','sunday_school_sessions','sunday_school_attendance','welfare_beneficiaries','welfare_assistance','welfare_fund_transactions'] loop
+  m:=case when t='sunday_school_student_safety' then 'sunday_school_safety' when t like 'sunday_school_%' then 'sunday_school' else 'welfare' end;
   execute format('alter table public.%I enable row level security',t);
   execute format('drop policy if exists %I on public.%I',t||'_select',t);
   execute format('create policy %I on public.%I for select to authenticated using(private.has_church_permission(church_id,%L,''view''))',t||'_select',t,m);
@@ -165,6 +174,8 @@ as $$
     when p_module_key='sunday_school' then
       (p_action_key in ('view','create','edit') and cm.role in ('pastor','secretary','ministry_leader','staff','volunteer'))
       or (p_action_key='delete' and cm.role in ('pastor','secretary'))
+    when p_module_key='sunday_school_safety' then
+      (p_action_key in ('view','create','edit') and cm.role in ('pastor','secretary')) or (p_action_key='delete' and cm.role='pastor')
     when p_module_key='welfare' then
       (p_action_key in ('view','create','edit') and cm.role in ('pastor','accountant','finance'))
       or (p_action_key in ('approve','delete') and cm.role in ('pastor','accountant'))
