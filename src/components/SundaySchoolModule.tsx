@@ -42,7 +42,7 @@ export default function SundaySchoolModule({churchId}:{churchId:string|null}) {
   <DataModule churchId={churchId} table="sunday_school_sessions" permissionModule="sunday_school" title="Lessons & sessions" description="Schedule lessons and record the teacher and session notes." fields={[
    {name:"class_id",label:"Class",required:true,lookup:{table:"sunday_school_classes",labelField:"name"}},
    {name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},
-   {name:"session_date",label:"Session date",required:true,type:"date"},{name:"starts_at",label:"Start time",type:"time"},{name:"ends_at",label:"End time",type:"time"},
+   {name:"session_date",label:"Session date",required:true,type:"date"},{name:"starts_at",label:"Start time",type:"text"},{name:"ends_at",label:"End time",type:"text"},
    {name:"lesson_title",label:"Lesson title"},{name:"teacher_member_id",label:"Teacher",lookup:{table:"members",labelField:"member_number"}},{name:"notes",label:"Lesson notes"}
   ]}/>
   <DataModule churchId={churchId} table="sunday_school_attendance" permissionModule="sunday_school" title="Attendance & safe collection" description="Record presence, late arrivals, check-in and authorized collection." fields={[
