@@ -237,7 +237,7 @@ declare v_definition text; v_old text; v_new text;
 begin
  select pg_get_functiondef('private.restore_church_backup_impl(uuid,jsonb)'::regprocedure) into v_definition;
  v_old:='''church_services'',''ministries'',''ministry_members'',''church_events'',''attendance_records'',';
- v_new:='''church_services'',''ministries'',''ministry_members'',''church_events'',''attendance_records'',''sunday_school_classes'',''sunday_school_students'',''sunday_school_sessions'',''sunday_school_attendance'',';
+ v_new:='''church_services'',''ministries'',''ministry_members'',''church_events'',''attendance_records'',''sunday_school_classes'',''sunday_school_students'',''sunday_school_student_safety'',''sunday_school_sessions'',''sunday_school_attendance'',';
  if position(v_new in v_definition)=0 then
   if position(v_old in v_definition)=0 then raise exception 'Could not locate the backup restore table order for Sunday School.'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
