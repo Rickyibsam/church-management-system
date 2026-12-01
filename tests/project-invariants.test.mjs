@@ -120,6 +120,6 @@ test("dashboard does not disguise failed data loads as zero and keeps currencies
   assert.match(dashboard[0], /Unavailable/);
   assert.match(dashboard[0], /currency_code/);
   assert.match(dashboard[0], /donationTotals/);
-  assert.match(dashboard[0], /availableNav\.some/);
+  assert.match(dashboard[0], /availableNavKeys\.includes/);
   assert.doesNotMatch(dashboard[0], /Development roadmap/);
 });
