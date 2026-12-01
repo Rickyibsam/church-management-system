@@ -58,8 +58,8 @@ begin
   if v_before is not null then v_before:=v_before-'allergies_or_medical_notes'-'emergency_contact'-'guardian_phone'-'pickup_authorized_people'-'guardian_name'-'safety_notes'; end if;
   if v_after is not null then v_after:=v_after-'allergies_or_medical_notes'-'emergency_contact'-'guardian_phone'-'pickup_authorized_people'-'guardian_name'-'safety_notes'; end if;
  elsif tg_table_name='welfare_beneficiaries' then
-  if v_before is not null then v_before:=v_before-'confidential_notes'-'assessment_notes'-'contact_number'-'address'-'deceased_spouse_name'-'date_of_widowhood'-'income_band'-'housing_status'; end if;
-  if v_after is not null then v_after:=v_after-'confidential_notes'-'assessment_notes'-'contact_number'-'address'; end if;
+  if v_before is not null then v_before:=v_before-'confidential_notes'-'assessment_notes'-'contact_number'-'address'-'deceased_spouse_name'-'date_of_widowhood'-'income_band'-'housing_status'-'deceased_spouse_name'-'date_of_widowhood'-'income_band'-'housing_status'; end if;
+  if v_after is not null then v_after:=v_after-'confidential_notes'-'assessment_notes'-'contact_number'-'address'-'deceased_spouse_name'-'date_of_widowhood'-'income_band'-'housing_status'; end if;
  end if;
  if v_church is not null then
   insert into public.audit_logs(church_id,actor_user_id,action,table_name,record_id,before_data,after_data)
