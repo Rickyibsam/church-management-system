@@ -51,7 +51,7 @@ begin
     if v_pair.key ilike '%path%' and jsonb_typeof(v_pair.value)='string' then
       v_path:=v_pair.value #>> '{}';
       if v_path<>'' then
-        if v_path ~ '(^|/)(\\.|\\.\\.)(/|$)' then
+        if v_path ~ '(^|/)(\.|\.\.)(/|$)' then
           raise exception 'Backup contains an unsafe storage path.';
         end if;
         if left(v_path,length(p_source_church)+1)<>p_source_church||'/' then
