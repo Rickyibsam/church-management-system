@@ -1,7 +1,40 @@
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
 import DataModule from "./DataModule";
+
+type FundBalance={currency:string;contributions:number;disbursements:number;balance:number};
 export default function WidowsWelfareModule({churchId}:{churchId:string|null}) {
+ const [balances,setBalances]=useState<FundBalance[]>([]);
+ const [pending,setPending]=useState(0);
+ const [notice,setNotice]=useState("");
+ useEffect(()=>{let alive=true;async function load(){
+  if(!supabase||!churchId){setBalances([]);setPending(0);return;}
+  const [{data:transactions,error:txError},{count,error:assistanceError}]=await Promise.all([
+   supabase.from("welfare_fund_transactions").select("transaction_type,amount,currency_code").eq("church_id",churchId),
+   supabase.from("welfare_assistance").select("id",{count:"exact",head:true}).eq("church_id",churchId).in("status",["submitted","under_review"])
+  ]);
+  if(!alive)return;
+  if(txError||assistanceError){setNotice("Unable to load welfare summary: "+(txError?.message??assistanceError?.message));return;}
+  const totals=new Map<string,FundBalance>();
+  for(const row of transactions??[]){
+   const currency=String(row.currency_code||"PKR");
+   const item=totals.get(currency)??{currency,contributions:0,disbursements:0,balance:0};
+   const amount=Number(row.amount)||0;
+   if(row.transaction_type==="contribution")item.contributions+=amount;
+   else if(row.transaction_type==="disbursement")item.disbursements+=amount;
+   else if(row.transaction_type==="adjustment")item.balance+=amount;
+   totals.set(currency,item);
+  }
+  for(const item of totals.values())item.balance+=item.contributions-item.disbursements;
+  setBalances([...totals.values()].sort((a,b)=>a.currency.localeCompare(b.currency)));setPending(count??0);
+ }void load();return()=>{alive=false;};},[churchId]);
  return <>
   <div className="page-intro"><div><h2>Widows Support & Welfare</h2><p>Confidential beneficiary assessments, approved assistance, fund contributions and accountable disbursements.</p></div></div>
+  {notice&&<div className="notice">{notice}</div>}
+  <div className="stat-grid"><div className="stat-card"><div className="stat-top"><span>Pending applications</span></div><strong>{pending}</strong><small>Submitted or under review</small></div></div>
+  <div className="panel"><div className="panel-heading"><div><h3>Welfare fund position</h3><p>Contributions less recorded disbursements, shown separately by currency.</p></div></div>
+   {balances.length?<div className="records-table"><div className="record-row record-head"><span>Currency</span><span>Contributions</span><span>Disbursements</span><span>Balance</span></div>{balances.map(item=><div className="record-row" key={item.currency}><b>{item.currency}</b><span>{item.contributions.toLocaleString("en-PK",{maximumFractionDigits:2})}</span><span>{item.disbursements.toLocaleString("en-PK",{maximumFractionDigits:2})}</span><b>{item.balance.toLocaleString("en-PK",{maximumFractionDigits:2})}</b></div>)}</div>:<div className="empty-state">No fund transactions have been recorded yet.</div>}
+  </div>
   <div className="notice">Keep beneficiary case details confidential. Only authorized welfare and finance staff should access these records. Record assistance only after the church's approval process.</div>
   <DataModule churchId={churchId} table="welfare_beneficiaries" permissionModule="welfare" title="Beneficiary register" description="Register a church member by linking their Member ID, or add an external beneficiary without creating a church membership record." fields={[
    {name:"member_id",label:"Existing church member (optional)",lookup:{table:"members",labelField:"member_number"}},
