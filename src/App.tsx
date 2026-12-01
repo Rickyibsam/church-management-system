@@ -37,7 +37,7 @@ const nav: { key: ModuleKey; label: string; icon: typeof Home; group: string }[]
   { key: "ministries", label: "Ministries", icon: BookOpen, group: "Ministry" },
   { key: "events", label: "Events & Calendar", icon: CalendarDays, group: "Ministry" },
   { key: "pastoral", label: "Pastoral Care", icon: HeartHandshake, group: "Ministry" },
-  { key: "sundaySchool", label: "Sunday School", icon: Baby, group: "Ministry" },
+  { key: "sunday_school", label: "Sunday School", icon: Baby, group: "Ministry" },
   { key: "finance", label: "Accounts & Expenses", icon: Wallet, group: "Finance" },
   { key: "donations", label: "Donations", icon: Banknote, group: "Finance" },
   { key: "donationTypes", label: "Donation Types", icon: Tags, group: "Finance" },
@@ -222,7 +222,7 @@ function App() {
         ministries: ["ministries"],
         events: ["events"],
         pastoral: ["pastoral"],
-        sundaySchool: ["sunday_school"],
+        sunday_school: ["sunday_school"],
         welfare: ["welfare"],
         finance: ["finance", "accounts", "expenses", "budgets"],
         donations: ["donations"],
@@ -350,7 +350,7 @@ function App() {
           active === "ministries" ? <><DataModule churchId={churchId} table="ministries" permissionModule="ministries" title="Ministries" description="Organize ministry teams, leaders and activities." fields={[{name:"name",label:"Ministry name",required:true},{name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},{name:"description",label:"Description"},{name:"leader_member_id",label:"Ministry leader",lookup:{table:"members",labelField:"member_number"}}]}/><DataModule churchId={churchId} table="ministry_members" permissionModule="ministries" title="Ministry team members" description="Assign church members to ministry teams and record their roles." fields={[{name:"ministry_id",label:"Ministry",required:true,lookup:{table:"ministries",labelField:"name"}},{name:"member_id",label:"Member",required:true,lookup:{table:"members",labelField:"member_number"}},{name:"ministry_role",label:"Team role"},{name:"joined_at",label:"Joined date",type:"date"}]}/></> :
           active === "events" ? <DataModule churchId={churchId} table="church_events" permissionModule="events" title="Events & Calendar" description="Plan worship services, celebrations, meetings and community events." fields={[{name:"title",label:"Event title"},{name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},{name:"event_type",label:"Event type"},{name:"starts_at",label:"Starts at",type:"datetime-local"},{name:"location",label:"Location"},{name:"description",label:"Description"}]}/> :
           active === "pastoral" ? <OperationsHub churchId={churchId} kind="pastoral"/> :
-          active === "sundaySchool" ? <SundaySchoolModule churchId={churchId}/> :
+          active === "sunday_school" ? <SundaySchoolModule churchId={churchId}/> :
           active === "welfare" ? <WidowsWelfareModule churchId={churchId}/> :
           active === "finance" ? <OperationsHub churchId={churchId} kind="finance"/> : active === "donations" ? <DonationsModule churchId={churchId}/> : active === "donationTypes" ? <DonationTypesModule churchId={churchId}/> :
           active === "assets" ? <OperationsHub churchId={churchId} kind="assets"/> :
