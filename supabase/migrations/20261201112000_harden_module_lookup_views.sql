@@ -34,7 +34,8 @@ using (
 
 create or replace view public.sunday_school_family_children
 with (security_barrier=true,security_invoker=true) as
- select distinct m.id,m.church_id,m.member_number,m.first_name,m.last_name,m.date_of_birth,m.gender
+ select distinct m.id,m.church_id,m.member_number,m.first_name,m.last_name,m.date_of_birth,m.gender,
+  null::text as family_number,null::text as family_name
  from public.members m
  join public.family_relationships fr on fr.member_id=m.id and fr.church_id=m.church_id
  where fr.relationship in ('child','son','daughter')
