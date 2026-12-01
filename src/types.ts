@@ -2,7 +2,7 @@ export type ModuleKey =
   | "dashboard" | "churches" | "team" | "members" | "families" | "certificates"
   | "documents" | "attendance" | "ministries" | "events" | "pastoral"
   | "finance" | "donations" | "donationTypes" | "assets" | "reports" | "settings" | "notifications" | "support"
-  | "sundaySchool" | "welfare";
+  | "sunday_school" | "welfare";
 
 export type CertificateType =
   | "marriage" | "birth" | "death" | "baptism" | "family"
