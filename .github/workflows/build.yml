@@ -1,7 +1,7 @@
 name: Build and deploy to Cloudflare Workers
 on:
   push:
-    branches: [main]
+    branches: [main, feature/sunday-school-widows-welfare]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_h6-M53x-pk6ib3-LjlsOOg_61-U6Ghb
         run: npm run build
       - name: Deploy to Cloudflare Workers
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
