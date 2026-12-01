@@ -347,7 +347,7 @@ Deno.serve(async (req) => {
     for (const item of incoming) {
       const key = String(item.module_key ?? "");
       const label = String(item.label ?? "").trim();
-      if (!/^[a-z][a-z0-9_-]{1,63}$/.test(key) || !label || label.length > 100)
+      if (!/^[a-z][A-Za-z0-9_-]{1,63}$/.test(key) || !label || label.length > 100)
         return reply({ error: "The module catalog contains an invalid entry." }, 400);
     }
     // Update labels and ordering without overwriting the Support Owner's global ON/OFF setting.
@@ -401,7 +401,7 @@ Deno.serve(async (req) => {
       is_active: item.is_active !== false,
       updated_at: new Date().toISOString()
     }));
-    if (rows.some(row => !/^[a-z][a-z0-9_-]{1,63}$/.test(row.module_key) || !row.label || row.label.length > 100))
+    if (rows.some(row => !/^[a-z][A-Za-z0-9_-]{1,63}$/.test(row.module_key) || !row.label || row.label.length > 100))
       return reply({ error: "The module catalog contains an invalid entry." }, 400);
     const { error } = await admin.from("platform_module_catalog").upsert(rows, { onConflict: "module_key" });
     if (error) return reply({ error: "Unable to save the central module catalog." }, 500);
@@ -416,7 +416,7 @@ Deno.serve(async (req) => {
     const { data: church, error: churchError } = await admin.from("churches").select("id,church_code").eq("id", churchId).maybeSingle();
     if (churchError || !church) return reply({ error: "The selected church was not found." }, 404);
     const rows = incoming.map(item => ({ church_id: churchId, module_key: String(item.module_key ?? ""), is_enabled: item.is_enabled === true, updated_by: auth.user!.id, updated_at: new Date().toISOString() }));
-    if (rows.some(row => !/^[a-z][a-z0-9_-]{1,63}$/.test(row.module_key)))
+    if (rows.some(row => !/^[a-z][A-Za-z0-9_-]{1,63}$/.test(row.module_key)))
       return reply({ error: "The module selection contains an invalid key." }, 400);
     const { error } = await admin.from("platform_church_modules").upsert(rows, { onConflict: "church_id,module_key" });
     if (error) return reply({ error: "Unable to save module access for this church." }, 500);
