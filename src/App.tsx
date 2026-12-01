@@ -340,7 +340,7 @@ function App() {
 
       <div className="content">
         {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice("")}><X size={15}/></button></div>}
-        {active === "dashboard" ? <Dashboard onNavigate={setActive} onNew={() => setCertOpen(true)} churchName={churchName} churchId={churchId}/> :
+        {active === "dashboard" ? <Dashboard onNavigate={setActive} onNew={() => setCertOpen(true)} churchName={churchName} churchId={churchId} availableNavKeys={availableNav.map(item=>item.key)}/> :
           active === "certificates" ? <Certificates churchId={churchId} onNew={() => setCertOpen(true)} refresh={certificateRefresh}/> :
           active === "members" || active === "families" ? <People kind={active} churchId={churchId}/> :
           active === "team" ? <TeamManagement churchId={churchId}/> :
@@ -372,7 +372,7 @@ function App() {
   </div>;
 }
 
-function Dashboard({ onNavigate, onNew, churchName, churchId }: { onNavigate: (key: ModuleKey) => void; onNew: () => void; churchName: string; churchId: string | null }) {
+function Dashboard({ onNavigate, onNew, churchName, churchId, availableNavKeys }: { onNavigate: (key: ModuleKey) => void; onNew: () => void; churchName: string; churchId: string | null; availableNavKeys: ModuleKey[] }) {
   const [canCreateMember,setCanCreateMember]=useState(false);
   const [stats,setStats]=useState<Array<{label:string;value:string;hint:string;icon:typeof Users;target?:ModuleKey}>>([
     {label:"Registered Members",value:"—",hint:"Open member directory",icon:Users,target:"members"},
@@ -454,7 +454,7 @@ function Dashboard({ onNavigate, onNew, churchName, churchId }: { onNavigate: (k
     <div className="section-heading"><div><h3>Attention required</h3><p>Live operational alerts based on your access permissions.</p></div></div>
     <div className="panel dashboard-alerts">{loading?<div className="empty-state">Checking operational alerts...</div>:loadError?<div className="empty-state">Some dashboard data is unavailable. Refresh the page or contact your church administrator if this continues.</div>:alerts.length?alerts.map(alert=><button type="button" className="dashboard-alert" key={alert.label} onClick={()=>onNavigate(alert.target)}><span className="dashboard-alert-count">{alert.count}</span><span className="dashboard-alert-copy"><b>{alert.label}</b><small>{alert.detail}</small></span><span className="dashboard-alert-open">Open</span></button>):<div className="empty-state"><CheckCircle2/><b>No outstanding alerts</b><small>There are no pending operational items visible to your account.</small></div>}</div>
     <div className="section-heading"><div><h3>Quick access</h3><p>Open a core area of your church administration.</p></div></div>
-    <div className="quick-grid">{[{label:"Register a member",icon:Users,key:"members" as ModuleKey,desc:"Member profiles and household links"},{label:"Family register",icon:HeartHandshake,key:"families" as ModuleKey,desc:"Households and family relationships"},{label:"Certificates",icon:FileBadge,key:"certificates" as ModuleKey,desc:"Marriage, birth, death and baptism"},{label:"Inventory & Assets",icon:Package,key:"assets" as ModuleKey,desc:"Stock levels, equipment and maintenance"},{label:"Church settings",icon:Settings,key:"settings" as ModuleKey,desc:"Branding, language and permissions"}].filter(x=>availableNav.some(item=>item.key===x.key)).map(x=>{const Icon=x.icon;return <button className="quick-card" key={x.label} onClick={()=>onNavigate(x.key)}><span><Icon/></span><b>{x.label}</b><small>{x.desc}</small></button>;})}</div>
+    <div className="quick-grid">{[{label:"Register a member",icon:Users,key:"members" as ModuleKey,desc:"Member profiles and household links"},{label:"Family register",icon:HeartHandshake,key:"families" as ModuleKey,desc:"Households and family relationships"},{label:"Certificates",icon:FileBadge,key:"certificates" as ModuleKey,desc:"Marriage, birth, death and baptism"},{label:"Inventory & Assets",icon:Package,key:"assets" as ModuleKey,desc:"Stock levels, equipment and maintenance"},{label:"Church settings",icon:Settings,key:"settings" as ModuleKey,desc:"Branding, language and permissions"}].filter(x=>availableNavKeys.includes(x.key)).map(x=>{const Icon=x.icon;return <button className="quick-card" key={x.label} onClick={()=>onNavigate(x.key)}><span><Icon/></span><b>{x.label}</b><small>{x.desc}</small></button>;})}</div>
 
   </>;
 }
