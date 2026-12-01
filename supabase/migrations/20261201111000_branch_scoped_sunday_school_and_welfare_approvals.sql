@@ -53,7 +53,7 @@ end $$;
 create or replace function private.guard_welfare_assistance_transition()
 returns trigger language plpgsql security definer set search_path=''
 as $$
-declare v_eligible boolean;
+declare v_eligible boolean; v_disbursed numeric(14,2);
 begin
  if new.status is distinct from old.status then
   if new.status in ('approved','rejected','paid') and not private.has_church_permission(new.church_id,'welfare','approve') then
@@ -70,6 +70,9 @@ begin
    new.approved_by:=auth.uid();new.approved_at:=now();
   elsif new.status='paid' then
    if old.status<>'approved' then raise exception 'Only approved assistance can be marked as paid.'; end if;
+   select coalesce(sum(x.amount),0) into v_disbursed from public.welfare_fund_transactions x
+    where x.church_id=new.church_id and x.assistance_id=new.id and x.transaction_type='disbursement';
+   if v_disbursed<new.amount then raise exception 'Record the full approved amount in the welfare fund ledger before marking this assistance as paid.'; end if;
    new.paid_at:=now();
   end if;
  end if;
@@ -90,6 +93,7 @@ begin
   if new.assistance_id is null then raise exception 'A disbursement must reference an approved assistance application.'; end if;
   select * into v_assistance from public.welfare_assistance a where a.id=new.assistance_id and a.church_id=new.church_id;
   if not found or v_assistance.status not in ('approved','paid') then raise exception 'Only approved assistance can receive a disbursement.'; end if;
+  if new.currency_code<>v_assistance.currency_code then raise exception 'Disbursement currency must match the approved assistance currency.'; end if;
   select coalesce(sum(x.amount),0) into v_paid from public.welfare_fund_transactions x
    where x.church_id=new.church_id and x.assistance_id=new.assistance_id and x.transaction_type='disbursement'
     and (tg_op='INSERT' or x.id<>new.id);
