@@ -27,7 +27,7 @@ export default function SundaySchoolModule({churchId}:{churchId:string|null}) {
    <div className="notice">For linked children, select the existing Member ID. The database will copy the child's name, date of birth and gender from the Member Register. Do not create a duplicate member record. Guardian consent and authorized pickup details must still be completed.</div>
   </div>
   <DataModule churchId={churchId} table="sunday_school_students" permissionModule="sunday_school" title="Student register" description="Link existing family children or register external children without adding them to the church family register." fields={[
-   {name:"member_id",label:"Existing church member (optional)",lookup:{table:"members",labelField:"member_number"}},
+   {name:"member_id",label:"Existing church member (optional)",lookup:{table:"sunday_school_family_children",labelField:"member_number"}},
    {name:"first_name",label:"Child first name (external child only)"},{name:"last_name",label:"Last name"},
    {name:"branch_id",label:"Church branch",lookup:{table:"church_branches",labelField:"name"}},
    {name:"class_id",label:"Sunday School class",lookup:{table:"sunday_school_classes",labelField:"name"}},
