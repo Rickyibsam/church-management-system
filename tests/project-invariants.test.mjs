@@ -138,3 +138,18 @@ test("dashboard metrics and alerts are limited to modules the signed-in account 
   assert.match(dashboard[0], /availableNavKeys\.includes\("assets"\)/);
   assert.match(dashboard[0], /availableNavKeys\.includes\("events"\)/);
 });
+
+test("Support Portal configuration actions are backed by authenticated database handlers", () => {
+  const fn = read("supabase/functions/support-portal-auth/index.ts");
+  const ui = read("src/components/PlatformConfiguration.tsx");
+  for (const action of ["module_configuration", "sync_module_catalog", "save_module_catalog", "set_church_modules", "save_login_settings", "create_login_asset_upload", "public_login_settings"]) {
+    assert.ok(fn.includes('action === "' + action + '"'), `Edge Function must handle ${action}`);
+  }
+  assert.match(fn, /platform_module_catalog/);
+  assert.match(fn, /platform_church_modules/);
+  assert.match(fn, /platform_login_screen_settings/);
+  assert.match(fn, /getPublicUrl\(path\)/);
+  assert.match(ui, /Turn OFF/);
+  assert.match(ui, /Turn ON/);
+  assert.match(ui, /OFF hides access but keeps its saved data/);
+});

@@ -29,15 +29,57 @@ Deno.serve(async (req) => {
   const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
 
   let body: {
-    action?: string; username?: string; password?: string; setupKey?: string;
+    action?: string; username?: string; password?: string; setupKey?: string; churchCode?: string;
     churchId?: string; status?: string; targetUserId?: string; newPassword?: string; backupId?: string; planName?: string;
     monthlyFee?: number; currencyCode?: string; billingCycle?: string;
     frequency?: string; runTime?: string; timezone?: string; retentionCount?: number;
     from?: string; to?: string; fileName?: string; mimeType?: string; fileSize?: number; message?: string; messageKind?: string; attachmentPath?: string; attachmentName?: string; attachmentMimeType?: string; attachmentSize?: number;
+    moduleCatalog?: Array<{ module_key: string; label: string; group_name?: string; icon_name?: string; sort_order?: number; is_active?: boolean }>;
+    churchModules?: Array<{ module_key: string; is_enabled: boolean }>;
+    settings?: Record<string, unknown>;
   };
   try { body = await req.json(); } catch { return reply({ error: "Invalid request body." }, 400); }
   const action = body.action;
   if (action === "warmup") return reply({ ready: true });
+
+  // Public, read-only login appearance. Only presentation fields are returned.
+  if (action === "public_login_settings") {
+    const churchCode = String(body.churchCode ?? "").trim().toUpperCase();
+    let churchId: string | null = null;
+    if (churchCode) {
+      const { data: church, error } = await admin.from("churches").select("id").eq("church_code", churchCode).maybeSingle();
+      if (error) return reply({ error: "Unable to load login appearance." }, 500);
+      churchId = church?.id ?? null;
+    }
+    const [globalResult, churchResult] = await Promise.all([
+      admin.from("platform_login_screen_settings").select("settings,updated_at").is("church_id", null).maybeSingle(),
+      churchId
+        ? admin.from("platform_login_screen_settings").select("settings,updated_at").eq("church_id", churchId).maybeSingle()
+        : Promise.resolve({ data: null, error: null })
+    ]);
+    if (globalResult.error || churchResult.error) return reply({ error: "Unable to load login appearance." }, 500);
+    const settings = {
+      ...((globalResult.data?.settings && typeof globalResult.data.settings === "object") ? globalResult.data.settings : {}),
+      ...((churchResult.data?.settings && typeof churchResult.data.settings === "object") ? churchResult.data.settings : {})
+    } as Record<string, unknown>;
+    const allowed = new Set([
+      "brandTitle","subtitle","welcomeText","loginButtonText","churchIdLabel","usernameLabel","passwordLabel",
+      "fontFamily","fontSize","headingSize","textColor","accentColor","overlayColor","overlayOpacity",
+      "cardPosition","visualPosition","showLogo","showWelcome","showFooter","footerText","backgroundFit",
+      "faviconUrl","faviconPath","logoUrl","logoPath","logoPosition","headingAlign","welcomeAlign",
+      "labelAlign","footerAlign","backgroundUrl","backgroundPath"
+    ]);
+    const safeSettings = Object.fromEntries(Object.entries(settings).filter(([key]) => allowed.has(key)));
+    const version = Date.parse(churchResult.data?.updated_at ?? globalResult.data?.updated_at ?? new Date().toISOString()) || Date.now();
+    for (const [pathKey, urlKey] of [["backgroundPath","backgroundUrl"],["faviconPath","faviconUrl"],["logoPath","logoUrl"]]) {
+      const path = safeSettings[pathKey];
+      if (typeof path === "string" && path) {
+        const { data } = admin.storage.from("platform-branding").getPublicUrl(path);
+        safeSettings[urlKey] = data.publicUrl + "?v=" + version;
+      }
+    }
+    return reply({ settings: safeSettings });
+  }
 
   async function requireOwner() {
     const authHeader = req.headers.get("Authorization") ?? "";
@@ -205,6 +247,120 @@ Deno.serve(async (req) => {
       details: input.details ?? {}
     });
     if (error) throw new Error("The operation was completed, but its audit record could not be saved. Contact platform support.");
+  }
+
+  if (action === "sync_module_catalog") {
+    const incoming = Array.isArray(body.moduleCatalog) ? body.moduleCatalog.slice(0, 100) : [];
+    if (!incoming.length) return reply({ error: "The module catalog is empty." }, 400);
+    for (const item of incoming) {
+      const key = String(item.module_key ?? "");
+      const label = String(item.label ?? "").trim();
+      if (!/^[a-z][a-z0-9_-]{1,63}$/.test(key) || !label || label.length > 100)
+        return reply({ error: "The module catalog contains an invalid entry." }, 400);
+    }
+    // Update labels and ordering without overwriting the Support Owner's global ON/OFF setting.
+    const results = await Promise.all(incoming.map(item => admin.from("platform_module_catalog").upsert({
+      module_key: item.module_key,
+      label: String(item.label).trim(),
+      group_name: String(item.group_name ?? "General").slice(0, 60),
+      icon_name: String(item.icon_name ?? "LayoutDashboard").slice(0, 60),
+      sort_order: Number.isFinite(Number(item.sort_order)) ? Number(item.sort_order) : 100
+    }, { onConflict: "module_key" })));
+    const failed = results.find(result => result.error);
+    if (failed?.error) return reply({ error: "Unable to synchronize the module catalog." }, 500);
+    return reply({ synced: incoming.length });
+  }
+
+  if (action === "module_configuration") {
+    const churchId = String(body.churchId ?? "").trim();
+    if (churchId) {
+      const { data: church, error } = await admin.from("churches").select("id").eq("id", churchId).maybeSingle();
+      if (error || !church) return reply({ error: "The selected church was not found." }, 404);
+    }
+    const [catalogResult, assignmentsResult, globalResult, churchResult] = await Promise.all([
+      admin.from("platform_module_catalog").select("module_key,label,group_name,icon_name,is_active,sort_order").order("sort_order").order("label"),
+      churchId
+        ? admin.from("platform_church_modules").select("module_key,is_enabled").eq("church_id", churchId)
+        : Promise.resolve({ data: [], error: null }),
+      admin.from("platform_login_screen_settings").select("settings").is("church_id", null).maybeSingle(),
+      churchId
+        ? admin.from("platform_login_screen_settings").select("settings").eq("church_id", churchId).maybeSingle()
+        : Promise.resolve({ data: null, error: null })
+    ]);
+    if (catalogResult.error || assignmentsResult.error || globalResult.error || churchResult.error)
+      return reply({ error: "Unable to load platform configuration." }, 500);
+    return reply({
+      catalog: catalogResult.data ?? [],
+      assignments: assignmentsResult.data ?? [],
+      loginSettings: globalResult.data?.settings ?? {},
+      churchLoginSettings: churchResult.data?.settings ?? {}
+    });
+  }
+
+  if (action === "save_module_catalog") {
+    const incoming = Array.isArray(body.moduleCatalog) ? body.moduleCatalog.slice(0, 100) : [];
+    if (!incoming.length) return reply({ error: "The module catalog is empty." }, 400);
+    const rows = incoming.map(item => ({
+      module_key: String(item.module_key ?? ""),
+      label: String(item.label ?? "").trim(),
+      group_name: String(item.group_name ?? "General").slice(0, 60),
+      icon_name: String(item.icon_name ?? "LayoutDashboard").slice(0, 60),
+      sort_order: Number.isFinite(Number(item.sort_order)) ? Number(item.sort_order) : 100,
+      is_active: item.is_active !== false,
+      updated_at: new Date().toISOString()
+    }));
+    if (rows.some(row => !/^[a-z][a-z0-9_-]{1,63}$/.test(row.module_key) || !row.label || row.label.length > 100))
+      return reply({ error: "The module catalog contains an invalid entry." }, 400);
+    const { error } = await admin.from("platform_module_catalog").upsert(rows, { onConflict: "module_key" });
+    if (error) return reply({ error: "Unable to save the central module catalog." }, 500);
+    await writeSupportAudit({ action: "module_catalog_updated", details: { moduleCount: rows.length, disabledModules: rows.filter(row => !row.is_active).map(row => row.module_key) } });
+    return reply({ message: "Central module catalog saved.", catalog: rows });
+  }
+
+  if (action === "set_church_modules") {
+    const churchId = String(body.churchId ?? "").trim();
+    const incoming = Array.isArray(body.churchModules) ? body.churchModules.slice(0, 100) : [];
+    if (!churchId || !incoming.length) return reply({ error: "Select a church and at least one module." }, 400);
+    const { data: church, error: churchError } = await admin.from("churches").select("id,church_code").eq("id", churchId).maybeSingle();
+    if (churchError || !church) return reply({ error: "The selected church was not found." }, 404);
+    const rows = incoming.map(item => ({ church_id: churchId, module_key: String(item.module_key ?? ""), is_enabled: item.is_enabled === true, updated_by: auth.user!.id, updated_at: new Date().toISOString() }));
+    if (rows.some(row => !/^[a-z][a-z0-9_-]{1,63}$/.test(row.module_key)))
+      return reply({ error: "The module selection contains an invalid key." }, 400);
+    const { error } = await admin.from("platform_church_modules").upsert(rows, { onConflict: "church_id,module_key" });
+    if (error) return reply({ error: "Unable to save module access for this church." }, 500);
+    await writeSupportAudit({ action: "church_modules_updated", churchId, targetLabel: church.church_code, details: { enabledModules: rows.filter(row => row.is_enabled).map(row => row.module_key), disabledModules: rows.filter(row => !row.is_enabled).map(row => row.module_key) } });
+    return reply({ message: "Module access saved for " + church.church_code + ".", assignments: rows });
+  }
+
+  if (action === "save_login_settings") {
+    const churchId = String(body.churchId ?? "").trim() || null;
+    const settings = body.settings;
+    if (!settings || typeof settings !== "object" || Array.isArray(settings) || JSON.stringify(settings).length > 50000)
+      return reply({ error: "Login screen settings are invalid or too large." }, 400);
+    if (churchId) {
+      const { data: church, error } = await admin.from("churches").select("id").eq("id", churchId).maybeSingle();
+      if (error || !church) return reply({ error: "The selected church was not found." }, 404);
+    }
+    const { error } = await admin.from("platform_login_screen_settings").upsert({
+      church_id: churchId, settings, updated_by: auth.user!.id, updated_at: new Date().toISOString()
+    }, { onConflict: "church_id" });
+    if (error) return reply({ error: "Unable to save login screen settings." }, 500);
+    await writeSupportAudit({ action: "login_screen_settings_updated", churchId, details: { scope: churchId ? "church" : "global", hasWallpaper: Boolean((settings as Record<string, unknown>).backgroundPath), hasLogo: Boolean((settings as Record<string, unknown>).logoPath), hasFavicon: Boolean((settings as Record<string, unknown>).faviconPath) } });
+    return reply({ message: "Login screen settings saved." });
+  }
+
+  if (action === "create_login_asset_upload") {
+    const fileName = String(body.fileName ?? "login-image").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
+    const mimeType = String(body.mimeType ?? "");
+    const fileSize = Number(body.fileSize ?? 0);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType) || !Number.isFinite(fileSize) || fileSize < 1 || fileSize > 10485760)
+      return reply({ error: "Upload a JPG, PNG or WebP image smaller than 10 MB." }, 400);
+    const path = "login-assets/" + crypto.randomUUID() + "-" + fileName;
+    const { data: upload, error } = await admin.storage.from("platform-branding").createSignedUploadUrl(path);
+    if (error || !upload) return reply({ error: "Unable to prepare a secure login image upload." }, 500);
+    const { data: publicData } = admin.storage.from("platform-branding").getPublicUrl(path);
+    await writeSupportAudit({ action: "login_asset_upload_prepared", details: { fileName, mimeType, fileSize } });
+    return reply({ path, token: upload.token, publicUrl: publicData.publicUrl });
   }
 
   if (action === "support_audit_history") {
