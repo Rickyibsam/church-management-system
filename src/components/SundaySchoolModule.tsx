@@ -7,11 +7,16 @@ export default function SundaySchoolModule({churchId}:{churchId:string|null}) {
  const [linkedCount,setLinkedCount]=useState(0);
  const [externalCount,setExternalCount]=useState(0);
  const [notice,setNotice]=useState("");
+ const [canViewSafety,setCanViewSafety]=useState(false);
  useEffect(()=>{let alive=true;async function load(){
   if(!supabase||!churchId)return;
-  const {data:students,error:studentsError}=await supabase.from("sunday_school_students").select("id,member_id").eq("church_id",churchId).eq("enrollment_status","active");
+  const [{data:students,error:studentsError},{data:safetyAccess}]=await Promise.all([
+   supabase.from("sunday_school_students").select("id,member_id").eq("church_id",churchId).eq("enrollment_status","active"),
+   supabase.rpc("can_church_action",{p_church_id:churchId,p_module_key:"sunday_school_safety",p_action_key:"view"})
+  ]);
   if(!alive)return;
   if(studentsError){setNotice("Unable to load Sunday School data: "+studentsError.message);return;}
+  setCanViewSafety(safetyAccess===true);
   const rows=students??[];setLinkedCount(rows.filter(x=>x.member_id).length);setExternalCount(rows.filter(x=>!x.member_id).length);
  }void load();return()=>{alive=false;};},[churchId]);
  return <>
@@ -27,12 +32,17 @@ export default function SundaySchoolModule({churchId}:{churchId:string|null}) {
    {name:"branch_id",label:"Church branch",lookup:{table:"church_branches",labelField:"name"}},
    {name:"class_id",label:"Sunday School class",lookup:{table:"sunday_school_classes",labelField:"name"}},
    {name:"date_of_birth",label:"Date of birth",type:"date"},{name:"gender",label:"Gender",options:["male","female","other","unspecified"].map(x=>({value:x,label:x}))},
+   {name:"enrollment_status",label:"Enrollment status",options:["active","inactive","transferred"].map(x=>({value:x,label:x}))}
+  ]}/>
+  {canViewSafety&&<DataModule churchId={churchId} table="sunday_school_student_safety" permissionModule="sunday_school_safety" title="Guardian consent & safeguarding" description="Restricted access: guardian details, emergency contacts, health notes, consent and authorized pickup. Visible only to users granted safeguarding permission." fields={[
+   {name:"student_id",label:"Student",required:true,lookup:{table:"sunday_school_students",labelField:"first_name"}},
+   {name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},
    {name:"guardian_name",label:"Parent / guardian name",required:true},{name:"guardian_phone",label:"Guardian phone",required:true},{name:"guardian_relationship",label:"Relationship to child"},
    {name:"emergency_contact",label:"Emergency contact"},{name:"allergies_or_medical_notes",label:"Allergies / medical notes"},
    {name:"consent_status",label:"Guardian consent",options:["pending","granted","declined"].map(x=>({value:x,label:x}))},
    {name:"photo_permission",label:"Photo permission",type:"boolean",defaultValue:"false"},
-   {name:"pickup_authorized_people",label:"Authorized pickup people (comma-separated)"},{name:"enrollment_status",label:"Enrollment status",options:["active","inactive","transferred"].map(x=>({value:x,label:x}))}
-  ]}/>
+   {name:"pickup_authorized_people",label:"Authorized pickup people (comma-separated)"},{name:"safety_notes",label:"Safeguarding notes"}
+  ]}/>}
   <DataModule churchId={churchId} table="sunday_school_classes" permissionModule="sunday_school" title="Classes & teachers" description="Set age groups, rooms and assigned teachers." fields={[
    {name:"name",label:"Class name",required:true},{name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},
    {name:"age_min",label:"Minimum age",type:"number"},{name:"age_max",label:"Maximum age",type:"number"},
