@@ -340,7 +340,7 @@ function App() {
 
       <div className="content">
         {notice && <div className="notice"><span>{notice}</span><button onClick={() => setNotice("")}><X size={15}/></button></div>}
-        {active === "dashboard" ? <Dashboard onNavigate={setActive} onNew={() => setCertOpen(true)} churchName={churchName} churchId={churchId}/> :
+        {active === "dashboard" ? <Dashboard onNavigate={setActive} onNew={() => setCertOpen(true)} churchName={churchName} churchId={churchId} availableNavKeys={availableNav.map(item=>item.key)}/> :
           active === "certificates" ? <Certificates churchId={churchId} onNew={() => setCertOpen(true)} refresh={certificateRefresh}/> :
           active === "members" || active === "families" ? <People kind={active} churchId={churchId}/> :
           active === "team" ? <TeamManagement churchId={churchId}/> :
@@ -372,7 +372,7 @@ function App() {
   </div>;
 }
 
-function Dashboard({ onNavigate, onNew, churchName, churchId }: { onNavigate: (key: ModuleKey) => void; onNew: () => void; churchName: string; churchId: string | null }) {
+function Dashboard({ onNavigate, onNew, churchName, churchId, availableNavKeys }: { onNavigate: (key: ModuleKey) => void; onNew: () => void; churchName: string; churchId: string | null; availableNavKeys: ModuleKey[] }) {
   const [canCreateMember,setCanCreateMember]=useState(false);
   const [stats,setStats]=useState<Array<{label:string;value:string;hint:string;icon:typeof Users;target?:ModuleKey}>>([
     {label:"Registered Members",value:"—",hint:"Open member directory",icon:Users,target:"members"},
@@ -391,11 +391,12 @@ function Dashboard({ onNavigate, onNew, churchName, churchId }: { onNavigate: (k
     return ()=>{alive=false;};
   },[churchId]);
   const [loading,setLoading]=useState(false);
+  const [loadError,setLoadError]=useState("");
   useEffect(()=>{
     let alive=true;
     async function load(){
       if(!supabase||!churchId){setStats(old=>old.map(item=>({...item,value:"—"})));return;}
-      setLoading(true);
+      setLoading(true);setLoadError("");
       const now=new Date();const monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString();const nextMonth=new Date(now.getFullYear(),now.getMonth()+1,1).toISOString();
       const [members,families,certificates,pendingCertificates,attendance,donations,inventoryPermission,pastoralPermission,financePermission,eventPermission]=await Promise.all([
         supabase.from("members").select("id",{count:"exact",head:true}).eq("church_id",churchId),
@@ -403,14 +404,18 @@ function Dashboard({ onNavigate, onNew, churchName, churchId }: { onNavigate: (k
         supabase.from("certificates").select("id",{count:"exact",head:true}).eq("church_id",churchId).eq("status","issued"),
         supabase.from("certificates").select("id",{count:"exact",head:true}).eq("church_id",churchId).in("status",["submitted","under_review"]),
         supabase.from("attendance_records").select("id",{count:"exact",head:true}).eq("church_id",churchId).gte("check_in_at",monthStart).lt("check_in_at",nextMonth),
-        supabase.from("donations").select("amount").eq("church_id",churchId).eq("status","posted").gte("donated_at",monthStart).lt("donated_at",nextMonth),
+        supabase.from("donations").select("amount,currency_code").eq("church_id",churchId).eq("status","posted").gte("donated_at",monthStart).lt("donated_at",nextMonth),
         supabase.rpc("can_church_action",{p_church_id:churchId,p_module_key:"inventory",p_action_key:"view"}),
         supabase.rpc("can_church_action",{p_church_id:churchId,p_module_key:"pastoral",p_action_key:"view"}),
         supabase.rpc("can_church_action",{p_church_id:churchId,p_module_key:"expenses",p_action_key:"view"}),
         supabase.rpc("can_church_action",{p_church_id:churchId,p_module_key:"events",p_action_key:"view"})
       ]);
       if(!alive)return;
-      const total=(donations.data??[]).reduce((sum,row)=>sum+Number(row.amount??0),0);
+      const failedMetrics=[members.error,families.error,certificates.error,pendingCertificates.error,attendance.error,donations.error].filter(Boolean);
+      setLoadError(failedMetrics.length?"Some dashboard figures could not be loaded. Please refresh or check your access permissions.":"");
+      const donationTotals=new Map<string,number>();
+      for(const row of donations.data??[]){const currency=String(row.currency_code??"").trim().toUpperCase();if(currency)donationTotals.set(currency,(donationTotals.get(currency)??0)+Number(row.amount??0));}
+      const total=donationTotals.size?[...donationTotals.entries()].map(([currency,amount])=>{try{return new Intl.NumberFormat("en-GB",{style:"currency",currency,maximumFractionDigits:2}).format(amount);}catch{return currency+" "+new Intl.NumberFormat("en-GB",{maximumFractionDigits:2}).format(amount);}}).join(" · "):"0";
       const inventoryAllowed=inventoryPermission.data===true;
       const lowStock=inventoryAllowed?await supabase.from("inventory_low_stock").select("item_id",{count:"exact",head:true}).eq("church_id",churchId):null;
       const [dueFollowups,pendingExpenses,upcomingEvents,upcomingServices]=await Promise.all([
@@ -424,12 +429,12 @@ function Dashboard({ onNavigate, onNew, churchName, churchId }: { onNavigate: (k
       const expenseCount=pendingExpenses.count??0;
       const eventCount=(upcomingEvents.count??0)+(upcomingServices.count??0);
       setStats([
-        {label:"Registered Members",value:String(members.count??0),hint:"Open member directory",icon:Users,target:"members"},
-        {label:"Families",value:String(families.count??0),hint:"Open family register",icon:HeartHandshake,target:"families"},
-        {label:"Certificates Issued",value:String(certificates.count??0),hint:"Open certificate register",icon:FileBadge,target:"certificates"},
-        {label:"Pending Certificates",value:String(pendingCertificates.count??0),hint:"Review applications",icon:FileText,target:"certificates"},
-        {label:"Attendance This Month",value:String(attendance.count??0),hint:"Open attendance",icon:ClipboardList,target:"attendance"},
-        {label:"Donations This Month",value:new Intl.NumberFormat("en-GB",{maximumFractionDigits:2}).format(total),hint:"Open donations",icon:Banknote,target:"donations"},
+        {label:"Registered Members",value:members.error?"Unavailable":String(members.count??0),hint:"Open member directory",icon:Users,target:"members"},
+        {label:"Families",value:families.error?"Unavailable":String(families.count??0),hint:"Open family register",icon:HeartHandshake,target:"families"},
+        {label:"Certificates Issued",value:certificates.error?"Unavailable":String(certificates.count??0),hint:"Open certificate register",icon:FileBadge,target:"certificates"},
+        {label:"Pending Certificates",value:pendingCertificates.error?"Unavailable":String(pendingCertificates.count??0),hint:"Review applications",icon:FileText,target:"certificates"},
+        {label:"Attendance This Month",value:attendance.error?"Unavailable":String(attendance.count??0),hint:"Open attendance",icon:ClipboardList,target:"attendance"},
+        {label:"Donations This Month",value:donations.error?"Unavailable":total,hint:"Open donations",icon:Banknote,target:"donations"},
         {label:"Low Stock Items",value:inventoryAllowed?String(lowCount):"Restricted",hint:"Review inventory alerts",icon:Package,target:"assets"}
       ]);
       const nextAlerts:Array<{label:string;detail:string;count:number;target:ModuleKey}>=[];
@@ -441,17 +446,16 @@ function Dashboard({ onNavigate, onNew, churchName, churchId }: { onNavigate: (k
       setAlerts(nextAlerts);
       setLoading(false);
     }
-    void load();return()=>{alive=false;};
+    void load().catch(error=>{if(alive){setLoadError(error instanceof Error?error.message:"Dashboard data could not be loaded.");setLoading(false);}});return()=>{alive=false;};
   },[churchId]);
   return <><div className="welcome-row"><div><div className="eyebrow">CHURCH ADMINISTRATION</div><h2>{churchName ? "Welcome to " + churchName : "Welcome to your church workspace"}</h2><p>One secure place to manage people, records, ministries and resources.</p></div>{canCreateMember&&<button className="primary-button" onClick={onNew} disabled={!churchId}><Plus size={17}/> New registration</button>}</div>
     <div className="setup-banner"><div className="setup-icon"><ShieldCheck/></div><div><b>{churchId?"Church workspace connected":"Your workspace setup is next"}</b><p>{churchId?"Live summary data is being loaded from this church workspace.":"Sign in and create your first church workspace to manage records and invite authorized staff."}</p></div><span className="status-pill">{churchId?(loading?"Loading":"Connected"):"Setup pending"}</span></div>
     <div className="stat-grid">{stats.map(s=>{const Icon=s.icon;return <button type="button" className="stat-card stat-card-link" key={s.label} onClick={()=>s.target&&onNavigate(s.target)}><div className="stat-top"><span>{s.label}</span><Icon size={19}/></div><strong>{s.value}</strong><small>{s.hint}</small></button>;})}</div>
     <div className="section-heading"><div><h3>Attention required</h3><p>Live operational alerts based on your access permissions.</p></div></div>
-    <div className="panel dashboard-alerts">{loading?<div className="empty-state">Checking operational alerts...</div>:alerts.length?alerts.map(alert=><button type="button" className="dashboard-alert" key={alert.label} onClick={()=>onNavigate(alert.target)}><span className="dashboard-alert-count">{alert.count}</span><span className="dashboard-alert-copy"><b>{alert.label}</b><small>{alert.detail}</small></span><span className="dashboard-alert-open">Open</span></button>):<div className="empty-state"><CheckCircle2/><b>No outstanding alerts</b><small>There are no pending operational items visible to your account.</small></div>}</div>
+    <div className="panel dashboard-alerts">{loading?<div className="empty-state">Checking operational alerts...</div>:loadError?<div className="empty-state">Some dashboard data is unavailable. Refresh the page or contact your church administrator if this continues.</div>:alerts.length?alerts.map(alert=><button type="button" className="dashboard-alert" key={alert.label} onClick={()=>onNavigate(alert.target)}><span className="dashboard-alert-count">{alert.count}</span><span className="dashboard-alert-copy"><b>{alert.label}</b><small>{alert.detail}</small></span><span className="dashboard-alert-open">Open</span></button>):<div className="empty-state"><CheckCircle2/><b>No outstanding alerts</b><small>There are no pending operational items visible to your account.</small></div>}</div>
     <div className="section-heading"><div><h3>Quick access</h3><p>Open a core area of your church administration.</p></div></div>
-    <div className="quick-grid">{[{label:"Register a member",icon:Users,key:"members" as ModuleKey,desc:"Member profiles and household links"},{label:"Family register",icon:HeartHandshake,key:"families" as ModuleKey,desc:"Households and family relationships"},{label:"Certificates",icon:FileBadge,key:"certificates" as ModuleKey,desc:"Marriage, birth, death and baptism"},{label:"Inventory & Assets",icon:Package,key:"assets" as ModuleKey,desc:"Stock levels, equipment and maintenance"},{label:"Church settings",icon:Settings,key:"settings" as ModuleKey,desc:"Branding, language and permissions"}].map(x=>{const Icon=x.icon;return <button className="quick-card" key={x.label} onClick={()=>onNavigate(x.key)}><span><Icon/></span><b>{x.label}</b><small>{x.desc}</small></button>;})}</div>
-    <div className="section-heading"><div><h3>Development roadmap</h3><p>Build the full online system before beginning the testing phase.</p></div></div>
-    <div className="roadmap"><div className="roadmap-step done"><CheckCircle2/><span><b>Project foundation</b><small>Repository and product scope</small></span><em>Created</em></div><div className="roadmap-step current"><Activity/><span><b>Core application and database</b><small>Modules, workflows and security policies</small></span><em>In progress</em></div><div className="roadmap-step"><ShieldCheck/><span><b>Complete feature implementation</b><small>All administration and church operations</small></span><em>In progress</em></div><div className="roadmap-step"><CheckCircle2/><span><b>Full testing and bug fixing</b><small>Functional, security and end-to-end testing</small></span><em>After build</em></div><div className="roadmap-step"><Baby/><span><b>Offline-capable edition</b><small>Installable PWA, local encrypted queue and sync</small></span><em>After testing</em></div></div>
+    <div className="quick-grid">{[{label:"Register a member",icon:Users,key:"members" as ModuleKey,desc:"Member profiles and household links"},{label:"Family register",icon:HeartHandshake,key:"families" as ModuleKey,desc:"Households and family relationships"},{label:"Certificates",icon:FileBadge,key:"certificates" as ModuleKey,desc:"Marriage, birth, death and baptism"},{label:"Inventory & Assets",icon:Package,key:"assets" as ModuleKey,desc:"Stock levels, equipment and maintenance"},{label:"Church settings",icon:Settings,key:"settings" as ModuleKey,desc:"Branding, language and permissions"}].filter(x=>availableNavKeys.includes(x.key)).map(x=>{const Icon=x.icon;return <button className="quick-card" key={x.label} onClick={()=>onNavigate(x.key)}><span><Icon/></span><b>{x.label}</b><small>{x.desc}</small></button>;})}</div>
+
   </>;
 }
 
