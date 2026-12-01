@@ -94,7 +94,7 @@ test("Sunday School and welfare records are tenant-scoped, permission-checked an
   assert.ok(migration.includes("private.has_church_permission"));
   assert.ok(migration.includes("create trigger audit_%I"));
  }
- assert.ok(hardening.includes("sync_sunday_school_student_member"));
+ assert.ok(migration.includes("sync_sunday_school_student_member"));
  assert.ok(hardening.includes("validate_church_module_relations"));
  assert.ok(hardening.includes("confidential_notes"));
  const access=read("supabase/migrations/20261201111000_branch_scoped_sunday_school_and_welfare_approvals.sql");
