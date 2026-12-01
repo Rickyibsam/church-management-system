@@ -87,8 +87,8 @@ test("browser source never includes a Supabase service-role secret", () => {
 });
 
 test("Sunday School and welfare records are tenant-scoped, permission-checked and audited", () => {
- const migration=read("supabase/migrations/20261201110000_sunday_school_and_widows_welfare_foundation.sql");
- const hardening=read("supabase/migrations/20261201110500_secure_sunday_school_and_welfare_links.sql");
+ const migration=read("supabase/migrations/20261201072616_sunday_school_and_widows_welfare_foundation.sql");
+ const hardening=read("supabase/migrations/20261201072630_secure_sunday_school_and_welfare_links.sql");
  for(const table of ["sunday_school_classes","sunday_school_students","sunday_school_student_safety","sunday_school_sessions","sunday_school_attendance","welfare_beneficiaries","welfare_assistance","welfare_fund_transactions"]) {
   assert.ok(migration.includes(table));
   assert.ok(migration.includes("private.has_church_permission"));
@@ -97,7 +97,7 @@ test("Sunday School and welfare records are tenant-scoped, permission-checked an
  assert.ok(migration.includes("sync_sunday_school_student_member"));
  assert.ok(hardening.includes("validate_church_module_relations"));
  assert.ok(hardening.includes("confidential_notes"));
- const access=read("supabase/migrations/20261201111000_branch_scoped_sunday_school_and_welfare_approvals.sql");
+ const access=read("supabase/migrations/20261201072638_branch_scoped_sunday_school_and_welfare_approvals.sql");
  assert.ok(access.includes("has_church_branch_permission"));
  assert.ok(access.includes("guard_welfare_assistance_transition"));
  assert.ok(access.includes("guard_welfare_disbursement"));
@@ -107,6 +107,6 @@ test("new modules are included in version 6 backup export and restore", () => {
  const backup=read("src/components/ChurchDataBackup.tsx");
  assert.ok(backup.includes("version:6"));
  for(const table of ["sunday_school_classes","sunday_school_students","sunday_school_student_safety","sunday_school_sessions","sunday_school_attendance","welfare_beneficiaries","welfare_assistance","welfare_fund_transactions"]) assert.ok(backup.includes('"'+table+'"'));
- const migration=read("supabase/migrations/20261201110000_sunday_school_and_widows_welfare_foundation.sql");
+ const migration=read("supabase/migrations/20261201072616_sunday_school_and_widows_welfare_foundation.sql");
  assert.ok(migration.includes("restore_church_backup_impl"));
 });
