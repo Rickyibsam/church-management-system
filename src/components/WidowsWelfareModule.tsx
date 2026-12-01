@@ -38,8 +38,12 @@ export default function WidowsWelfareModule({churchId}:{churchId:string|null}) {
   <div className="notice">Keep beneficiary case details confidential. Only authorized welfare and finance staff should access these records. Record assistance only after the church's approval process.</div>
   <DataModule churchId={churchId} table="welfare_beneficiaries" permissionModule="welfare" title="Beneficiary register" description="Register a church member by linking their Member ID, or add an external beneficiary without creating a church membership record." fields={[
    {name:"member_id",label:"Existing church member (optional)",lookup:{table:"welfare_member_lookup",labelField:"member_number"}},
-   {name:"full_name",label:"Beneficiary full name",required:true},{name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},
+   {name:"full_name",label:"Beneficiary full name",required:true},{name:"beneficiary_type",label:"Beneficiary category",options:["widow","orphan","other_dependent"].map(x=>({value:x,label:x.replaceAll("_"," ")}))},
+   {name:"deceased_spouse_name",label:"Deceased spouse name"},{name:"date_of_widowhood",label:"Date of widowhood",type:"date"},
+   {name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},
    {name:"contact_number",label:"Contact number"},{name:"address",label:"Address"},{name:"dependents_count",label:"Number of dependents",type:"number"},
+   {name:"income_band",label:"Household income assessment",options:["no_income","low","irregular","stable","unknown"].map(x=>({value:x,label:x.replaceAll("_"," ")}))},
+   {name:"housing_status",label:"Housing situation",options:["own_home","rented","living_with_family","shelter","other","unknown"].map(x=>({value:x,label:x.replaceAll("_"," ")}))},
    {name:"eligibility_status",label:"Eligibility review",options:["pending","under_review","eligible","ineligible","suspended"].map(x=>({value:x,label:x}))},
    {name:"assessment_notes",label:"Assessment summary"},{name:"confidential_notes",label:"Confidential case notes"},{name:"is_active",label:"Active",type:"boolean",defaultValue:"true"}
   ]}/>
