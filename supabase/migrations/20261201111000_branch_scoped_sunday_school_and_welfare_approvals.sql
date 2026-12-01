@@ -81,3 +81,33 @@ revoke all on function private.guard_welfare_disbursement() from public,anon,aut
 drop trigger if exists guard_welfare_disbursement on public.welfare_fund_transactions;
 create trigger guard_welfare_disbursement before insert or update on public.welfare_fund_transactions
 for each row execute function private.guard_welfare_disbursement();
+
+-- Require recorded guardian consent before attendance and verify authorized pickup.
+create or replace function private.guard_sunday_school_attendance_safeguarding()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare v_consent text; v_guardian text; v_pickups text;
+begin
+ select consent_status,guardian_name,pickup_authorized_people
+   into v_consent,v_guardian,v_pickups
+   from public.sunday_school_student_safety
+  where church_id=new.church_id and student_id=new.student_id;
+ if new.attendance_status in ('present','late') and coalesce(v_consent,'')<>'granted' then
+  raise exception 'Guardian consent must be granted before a child can attend Sunday School.';
+ end if;
+ if new.check_in_at is not null then new.checked_in_by:=coalesce(new.checked_in_by,auth.uid()); end if;
+ if new.checked_out_at is not null then
+  if new.check_in_at is null then raise exception 'A child must be checked in before being checked out.'; end if;
+  if nullif(trim(new.collected_by),'') is null then raise exception 'Record the name of the adult collecting the child.'; end if;
+  if lower(trim(new.collected_by))<>lower(trim(coalesce(v_guardian,'')))
+     and not exists(select 1 from unnest(string_to_array(coalesce(v_pickups,''),',')) p(name) where lower(trim(p.name))=lower(trim(new.collected_by))) then
+   raise exception 'The collecting adult is not listed as an authorized pickup person.';
+  end if;
+ end if;
+ return new;
+end;
+$$;
+revoke all on function private.guard_sunday_school_attendance_safeguarding() from public,anon,authenticated;
+drop trigger if exists guard_sunday_school_attendance_safeguarding on public.sunday_school_attendance;
+create trigger guard_sunday_school_attendance_safeguarding before insert or update on public.sunday_school_attendance
+for each row execute function private.guard_sunday_school_attendance_safeguarding();
