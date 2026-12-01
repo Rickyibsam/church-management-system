@@ -36,7 +36,7 @@ revoke all on function private.validate_church_module_relations() from public,an
 do $$
 declare t text;
 begin
- foreach t in array array['sunday_school_classes','sunday_school_students','sunday_school_sessions','sunday_school_attendance','welfare_beneficiaries','welfare_assistance','welfare_fund_transactions'] loop
+ foreach t in array array['sunday_school_classes','sunday_school_students','sunday_school_student_safety','sunday_school_sessions','sunday_school_attendance','welfare_beneficiaries','welfare_assistance','welfare_fund_transactions'] loop
   execute format('drop trigger if exists %I on public.%I','validate_'||t||'_relations',t);
   execute format('create trigger %I before insert or update on public.%I for each row execute function private.validate_church_module_relations()','validate_'||t||'_relations',t);
  end loop;
@@ -54,9 +54,9 @@ begin
  if tg_op='UPDATE' then v_before:=to_jsonb(old); end if;
  v_church:=coalesce((v_after->>'church_id')::uuid,(v_before->>'church_id')::uuid);
  v_id:=coalesce((v_after->>'id')::uuid,(v_before->>'id')::uuid);
- if tg_table_name='sunday_school_students' then
-  if v_before is not null then v_before:=v_before-'allergies_or_medical_notes'-'emergency_contact'-'guardian_phone'-'pickup_authorized_people'; end if;
-  if v_after is not null then v_after:=v_after-'allergies_or_medical_notes'-'emergency_contact'-'guardian_phone'-'pickup_authorized_people'; end if;
+ if tg_table_name='sunday_school_student_safety' then
+  if v_before is not null then v_before:=v_before-'allergies_or_medical_notes'-'emergency_contact'-'guardian_phone'-'pickup_authorized_people'-'guardian_name'-'safety_notes'; end if;
+  if v_after is not null then v_after:=v_after-'allergies_or_medical_notes'-'emergency_contact'-'guardian_phone'-'pickup_authorized_people'-'guardian_name'-'safety_notes'; end if;
  elsif tg_table_name='welfare_beneficiaries' then
   if v_before is not null then v_before:=v_before-'confidential_notes'-'assessment_notes'-'contact_number'-'address'; end if;
   if v_after is not null then v_after:=v_after-'confidential_notes'-'assessment_notes'-'contact_number'-'address'; end if;
@@ -73,3 +73,6 @@ drop trigger if exists audit_sunday_school_students on public.sunday_school_stud
 create trigger audit_sunday_school_students after insert or update or delete on public.sunday_school_students for each row execute function private.write_sensitive_church_audit_log();
 drop trigger if exists audit_welfare_beneficiaries on public.welfare_beneficiaries;
 create trigger audit_welfare_beneficiaries after insert or update or delete on public.welfare_beneficiaries for each row execute function private.write_sensitive_church_audit_log();
+
+drop trigger if exists audit_sunday_school_student_safety on public.sunday_school_student_safety;
+create trigger audit_sunday_school_student_safety after insert or update or delete on public.sunday_school_student_safety for each row execute function private.write_sensitive_church_audit_log();
