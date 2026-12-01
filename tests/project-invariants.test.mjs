@@ -89,7 +89,7 @@ test("browser source never includes a Supabase service-role secret", () => {
 test("Sunday School and welfare records are tenant-scoped, permission-checked and audited", () => {
  const migration=read("supabase/migrations/20261201110000_sunday_school_and_widows_welfare_foundation.sql");
  const hardening=read("supabase/migrations/20261201110500_secure_sunday_school_and_welfare_links.sql");
- for(const table of ["sunday_school_classes","sunday_school_students","sunday_school_sessions","sunday_school_attendance","welfare_beneficiaries","welfare_assistance","welfare_fund_transactions"]) {
+ for(const table of ["sunday_school_classes","sunday_school_students","sunday_school_student_safety","sunday_school_sessions","sunday_school_attendance","welfare_beneficiaries","welfare_assistance","welfare_fund_transactions"]) {
   assert.ok(migration.includes(table));
   assert.ok(migration.includes("private.has_church_permission"));
   assert.ok(migration.includes("create trigger audit_%I"));
@@ -105,7 +105,7 @@ test("Sunday School and welfare records are tenant-scoped, permission-checked an
 test("new modules are included in version 6 backup export and restore", () => {
  const backup=read("src/components/ChurchDataBackup.tsx");
  assert.ok(backup.includes("version:6"));
- for(const table of ["sunday_school_classes","sunday_school_students","sunday_school_sessions","sunday_school_attendance","welfare_beneficiaries","welfare_assistance","welfare_fund_transactions"]) assert.ok(backup.includes('"'+table+'"'));
+ for(const table of ["sunday_school_classes","sunday_school_students","sunday_school_student_safety","sunday_school_sessions","sunday_school_attendance","welfare_beneficiaries","welfare_assistance","welfare_fund_transactions"]) assert.ok(backup.includes('"'+table+'"'));
  const migration=read("supabase/migrations/20261201110000_sunday_school_and_widows_welfare_foundation.sql");
  assert.ok(migration.includes("restore_church_backup_impl"));
 });
