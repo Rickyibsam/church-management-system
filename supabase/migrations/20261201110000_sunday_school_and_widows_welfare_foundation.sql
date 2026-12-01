@@ -171,6 +171,9 @@ as $$
   and (cm.role in ('owner','admin') or coalesce(
    (select cmp.allowed from public.church_member_permissions cmp where cmp.church_member_id=cm.id and cmp.module_key=p_module_key and cmp.action_key=p_action_key limit 1),
    case
+    when cm.role='branch_admin' then
+      p_module_key in ('members','families','family_relationships','member_documents','certificates','certificate_documents','attendance','services','events','ministries','assets','inventory')
+      and p_action_key in ('view','create','edit','delete','approve','issue')
     when p_module_key='sunday_school' then
       (p_action_key in ('view','create','edit') and cm.role in ('pastor','secretary','ministry_leader','staff','volunteer'))
       or (p_action_key='delete' and cm.role in ('pastor','secretary'))
