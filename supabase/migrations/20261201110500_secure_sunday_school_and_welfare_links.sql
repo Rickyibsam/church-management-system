@@ -37,8 +37,8 @@ do $$
 declare t text;
 begin
  foreach t in array array['sunday_school_classes','sunday_school_students','sunday_school_sessions','sunday_school_attendance','welfare_beneficiaries','welfare_assistance','welfare_fund_transactions'] loop
-  execute format('drop trigger if exists validate_%I_relations on public.%I',t,t);
-  execute format('create trigger validate_%I_relations before insert or update on public.%I for each row execute function private.validate_church_module_relations()',t,t);
+  execute format('drop trigger if exists %I on public.%I','validate_'||t||'_relations',t);
+  execute format('create trigger %I before insert or update on public.%I for each row execute function private.validate_church_module_relations()','validate_'||t||'_relations',t);
  end loop;
 end $$;
 
