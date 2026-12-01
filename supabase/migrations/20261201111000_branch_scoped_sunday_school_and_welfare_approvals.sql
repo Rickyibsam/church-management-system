@@ -16,8 +16,8 @@ alter table public.sunday_school_attendance add column if not exists branch_id u
 do $$
 declare t text; m text;
 begin
- foreach t in array array['sunday_school_classes','sunday_school_students','sunday_school_sessions','sunday_school_attendance','welfare_beneficiaries','welfare_assistance','welfare_fund_transactions'] loop
-  m:=case when t like 'sunday_school_%' then 'sunday_school' else 'welfare' end;
+ foreach t in array array['sunday_school_classes','sunday_school_students','sunday_school_student_safety','sunday_school_sessions','sunday_school_attendance','welfare_beneficiaries','welfare_assistance','welfare_fund_transactions'] loop
+  m:=case when t='sunday_school_student_safety' then 'sunday_school_safety' when t like 'sunday_school_%' then 'sunday_school' else 'welfare' end;
   execute format('drop policy if exists %I on public.%I',t||'_select',t);
   execute format('create policy %I on public.%I for select to authenticated using(private.has_church_branch_permission(church_id,%L,''view'',branch_id))',t||'_select',t,m);
   execute format('drop policy if exists %I on public.%I',t||'_insert',t);
