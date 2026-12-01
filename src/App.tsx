@@ -22,6 +22,8 @@ import ChurchDataBackup from "./components/ChurchDataBackup";
 import SupportPortal from "./components/SupportPortal";
 import ChurchSupportContact from "./components/ChurchSupportContact";
 import NotificationsInbox from "./components/NotificationsInbox";
+import SundaySchoolModule from "./components/SundaySchoolModule";
+import WidowsWelfareModule from "./components/WidowsWelfareModule";
 
 const nav: { key: ModuleKey; label: string; icon: typeof Home; group: string }[] = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
@@ -35,9 +37,11 @@ const nav: { key: ModuleKey; label: string; icon: typeof Home; group: string }[]
   { key: "ministries", label: "Ministries", icon: BookOpen, group: "Ministry" },
   { key: "events", label: "Events & Calendar", icon: CalendarDays, group: "Ministry" },
   { key: "pastoral", label: "Pastoral Care", icon: HeartHandshake, group: "Ministry" },
+  { key: "sundaySchool", label: "Sunday School", icon: Baby, group: "Ministry" },
   { key: "finance", label: "Accounts & Expenses", icon: Wallet, group: "Finance" },
   { key: "donations", label: "Donations", icon: Banknote, group: "Finance" },
   { key: "donationTypes", label: "Donation Types", icon: Tags, group: "Finance" },
+  { key: "welfare", label: "Widows Support & Welfare", icon: HeartHandshake, group: "Care" },
   { key: "assets", label: "Assets & Inventory", icon: Building2, group: "Management" },
   { key: "reports", label: "Reports & Audit", icon: Activity, group: "Management" },
   { key: "settings", label: "Settings", icon: Settings, group: "Management" },
@@ -218,6 +222,8 @@ function App() {
         ministries: ["ministries"],
         events: ["events"],
         pastoral: ["pastoral"],
+        sundaySchool: ["sunday_school"],
+        welfare: ["welfare"],
         finance: ["finance", "accounts", "expenses", "budgets"],
         donations: ["donations"],
         donationTypes: ["donations"],
@@ -242,7 +248,7 @@ function App() {
       if (["owner", "admin", "branch_admin"].includes(role)) allowed.add("team");
       if (["owner", "admin"].includes(role)) allowed.add("settings");
 
-      const reportModules = ["members", "families", "certificates", "attendance", "finance", "donations", "assets", "inventory", "pastoral", "events"];
+      const reportModules = ["members", "families", "certificates", "attendance", "finance", "donations", "assets", "inventory", "pastoral", "events", "sunday_school", "welfare"];
       const reportChecks = await Promise.all(reportModules.map(moduleKey =>
         supabase!.rpc("can_church_action", {
           p_church_id: churchId,
@@ -344,6 +350,8 @@ function App() {
           active === "ministries" ? <><DataModule churchId={churchId} table="ministries" permissionModule="ministries" title="Ministries" description="Organize ministry teams, leaders and activities." fields={[{name:"name",label:"Ministry name",required:true},{name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},{name:"description",label:"Description"},{name:"leader_member_id",label:"Ministry leader",lookup:{table:"members",labelField:"member_number"}}]}/><DataModule churchId={churchId} table="ministry_members" permissionModule="ministries" title="Ministry team members" description="Assign church members to ministry teams and record their roles." fields={[{name:"ministry_id",label:"Ministry",required:true,lookup:{table:"ministries",labelField:"name"}},{name:"member_id",label:"Member",required:true,lookup:{table:"members",labelField:"member_number"}},{name:"ministry_role",label:"Team role"},{name:"joined_at",label:"Joined date",type:"date"}]}/></> :
           active === "events" ? <DataModule churchId={churchId} table="church_events" permissionModule="events" title="Events & Calendar" description="Plan worship services, celebrations, meetings and community events." fields={[{name:"title",label:"Event title"},{name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},{name:"event_type",label:"Event type"},{name:"starts_at",label:"Starts at",type:"datetime-local"},{name:"location",label:"Location"},{name:"description",label:"Description"}]}/> :
           active === "pastoral" ? <OperationsHub churchId={churchId} kind="pastoral"/> :
+          active === "sundaySchool" ? <SundaySchoolModule churchId={churchId}/> :
+          active === "welfare" ? <WidowsWelfareModule churchId={churchId}/> :
           active === "finance" ? <OperationsHub churchId={churchId} kind="finance"/> : active === "donations" ? <DonationsModule churchId={churchId}/> : active === "donationTypes" ? <DonationTypesModule churchId={churchId}/> :
           active === "assets" ? <OperationsHub churchId={churchId} kind="assets"/> :
           active === "reports" ? <OperationsHub churchId={churchId} kind="reports"/> :
