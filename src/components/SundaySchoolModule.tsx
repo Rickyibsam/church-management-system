@@ -3,24 +3,17 @@ import { Baby, CalendarDays, Users } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import DataModule from "./DataModule";
 
-type MemberOption={id:string;member_number:string;first_name:string;middle_name:string|null;last_name:string|null;date_of_birth:string|null;gender:string|null;family_id:string|null};
 export default function SundaySchoolModule({churchId}:{churchId:string|null}) {
- const [members,setMembers]=useState<MemberOption[]>([]);
  const [linkedCount,setLinkedCount]=useState(0);
  const [externalCount,setExternalCount]=useState(0);
  const [notice,setNotice]=useState("");
  useEffect(()=>{let alive=true;async function load(){
-  if(!supabase||!churchId){setMembers([]);return;}
-  const [{data:people,error:peopleError},{data:students,error:studentsError}]=await Promise.all([
-   supabase.from("members").select("id,member_number,first_name,middle_name,last_name,date_of_birth,gender,family_id").eq("church_id",churchId).eq("membership_status","active").order("first_name"),
-   supabase.from("sunday_school_students").select("id,member_id").eq("church_id",churchId).eq("enrollment_status","active")
-  ]);
+  if(!supabase||!churchId)return;
+  const {data:students,error:studentsError}=await supabase.from("sunday_school_students").select("id,member_id").eq("church_id",churchId).eq("enrollment_status","active");
   if(!alive)return;
-  if(peopleError||studentsError){setNotice("Unable to load Sunday School data: "+(peopleError?.message??studentsError?.message));return;}
-  setMembers((people??[]) as MemberOption[]);
+  if(studentsError){setNotice("Unable to load Sunday School data: "+studentsError.message);return;}
   const rows=students??[];setLinkedCount(rows.filter(x=>x.member_id).length);setExternalCount(rows.filter(x=>!x.member_id).length);
  }void load();return()=>{alive=false;};},[churchId]);
- const memberOptions=members.map(m=>({value:m.id,label:[m.first_name,m.middle_name,m.last_name].filter(Boolean).join(" ")+" ("+m.member_number+")"}));
  return <>
   <div className="page-intro"><div><h2>Sunday School</h2><p>Manage children, classes, teachers, sessions, guardian consent and safe attendance.</p></div></div>
   <div className="stat-grid"><div className="stat-card"><div className="stat-top"><span>Family-linked children</span><Users size={19}/></div><strong>{linkedCount}</strong><small>Connected to existing Member records</small></div><div className="stat-card"><div className="stat-top"><span>External children</span><Baby size={19}/></div><strong>{externalCount}</strong><small>Registered directly in Sunday School</small></div></div>
