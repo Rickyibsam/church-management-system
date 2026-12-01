@@ -12,6 +12,27 @@ $$;
 revoke all on function private.has_church_branch_permission(uuid,text,text,uuid) from public,anon;
 grant execute on function private.has_church_branch_permission(uuid,text,text,uuid) to authenticated;
 
+-- Minimal, permission-scoped lookup views avoid exposing the full member directory
+-- to Sunday School volunteers or welfare finance users.
+create or replace view public.sunday_school_family_children with (security_barrier=true) as
+ select distinct m.id,m.church_id,m.member_number,m.first_name,m.last_name,m.date_of_birth,m.gender,
+  f.family_number,f.family_name
+ from public.members m
+ join public.family_relationships fr on fr.member_id=m.id and fr.church_id=m.church_id
+ join public.families f on f.id=fr.family_id and f.church_id=fr.church_id
+ where fr.relationship in ('child','son','daughter')
+  and private.has_church_branch_permission(m.church_id,'sunday_school','view',m.branch_id);
+
+create or replace view public.welfare_member_lookup with (security_barrier=true) as
+ select m.id,m.church_id,m.member_number,m.first_name,m.last_name
+ from public.members m
+ where private.has_church_branch_permission(m.church_id,'welfare','view',m.branch_id);
+
+revoke all on public.sunday_school_family_children from anon;
+revoke all on public.welfare_member_lookup from anon;
+grant select on public.sunday_school_family_children to authenticated;
+grant select on public.welfare_member_lookup to authenticated;
+
 alter table public.sunday_school_attendance add column if not exists branch_id uuid references public.church_branches(id) on delete set null;
 do $$
 declare t text; m text;
