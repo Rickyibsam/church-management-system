@@ -101,6 +101,7 @@ test("Sunday School and welfare records are tenant-scoped, permission-checked an
  assert.ok(access.includes("has_church_branch_permission"));
  assert.ok(access.includes("guard_welfare_assistance_transition"));
  assert.ok(access.includes("guard_welfare_disbursement"));
+ assert.ok(access.includes("guard_sunday_school_attendance_safeguarding"));
 });
 test("new modules are included in version 6 backup export and restore", () => {
  const backup=read("src/components/ChurchDataBackup.tsx");
