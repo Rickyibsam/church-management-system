@@ -203,7 +203,7 @@ export default function ChurchDataBackup({ churchId }: { churchId: string | null
     <div className="divider"/>
     <h4>Restore church backup</h4>
     <p>Only the target church owner can restore. All referenced user accounts must still exist in this Supabase project.</p>
-    {canRestore?<><label>Version 5 backup JSON</label><input className="field" type="file" accept=".json,application/json" onChange={event=>setRestoreFile(event.target.files?.[0]??null)}/><button className="secondary-button" disabled={!churchId||!restoreFile||busy} onClick={()=>void restoreBackup()}><Upload size={16}/>{busy?"Restoring backup...":"Restore into this empty workspace"}</button></>:<p className="helper">Restore is available to the active church owner only.</p>}
+    {canRestore?<><label>Version 6 backup JSON</label><input className="field" type="file" accept=".json,application/json" onChange={event=>setRestoreFile(event.target.files?.[0]??null)}/><button className="secondary-button" disabled={!churchId||!restoreFile||busy} onClick={()=>void restoreBackup()}><Upload size={16}/>{busy?"Restoring backup...":"Restore into this empty workspace"}</button></>:<p className="helper">Restore is available to the active church owner only.</p>}
     {message&&<p className="helper" role="status">{message}</p>}
   </section>;
 }
