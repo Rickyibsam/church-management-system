@@ -147,8 +147,8 @@ begin
   execute format('revoke all on public.%I from anon',t);
   execute format('grant select,insert,update,delete on public.%I to authenticated',t);
   execute format('grant all on public.%I to service_role',t);
-  execute format('drop trigger if exists audit_%I on public.%I',t,t);
-  execute format('create trigger audit_%I after insert or update or delete on public.%I for each row execute function private.write_church_audit_log()',t,t);
+  execute format('drop trigger if exists %I on public.%I','audit_'||t,t);
+  execute format('create trigger %I after insert or update or delete on public.%I for each row execute function private.write_church_audit_log()','audit_'||t,t);
  end loop;
 end $$;
 
