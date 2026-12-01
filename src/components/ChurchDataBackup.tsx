@@ -7,7 +7,9 @@ const BACKUP_TABLES = [
   "families","members","family_relationships","member_documents",
   "certificate_templates","certificate_document_requirements","certificates","certificate_attachments","certificate_history",
   "church_services","attendance_records","ministries","ministry_members","church_events",
+  "sunday_school_classes","sunday_school_students","sunday_school_student_safety","sunday_school_sessions","sunday_school_attendance",
   "pastoral_requests","pastoral_followups",
+  "welfare_beneficiaries","welfare_assistance","welfare_fund_transactions",
   "chart_of_accounts","financial_accounts","donations","donation_types","expenses","journal_entries","journal_lines",
   "financial_budgets","financial_budget_lines","donation_pledges","donation_pledge_allocations","bank_reconciliation_items",
   "church_assets","asset_maintenance","asset_depreciation_entries","inventory_items","inventory_transactions","audit_logs"
@@ -90,7 +92,7 @@ export default function ChurchDataBackup({ churchId }: { churchId: string | null
       }
       const backup={
         format:"church-management-system-backup",
-        version:5,
+        version:6,
         created_at:new Date().toISOString(),
         workspace,
         row_counts:Object.fromEntries(Object.entries(tables).map(([name,rows])=>[name,rows.length])),
@@ -130,7 +132,7 @@ export default function ChurchDataBackup({ churchId }: { churchId: string | null
     try{
       if(restoreFile.size>80*1024*1024)throw new Error("The backup file exceeds the 80 MB restore limit.");
       const parsed=JSON.parse(await restoreFile.text()) as Record<string,unknown>;
-      if(parsed.format!=="church-management-system-backup"||parsed.version!==5)throw new Error("Select a valid version 5 church backup.");
+      if(parsed.format!=="church-management-system-backup"||parsed.version!==6)throw new Error("Select a valid version 6 church backup.");
       const workspace=parsed.workspace as {id?:string}|undefined;
       const sourceChurchId=workspace?.id??"";
       if(!sourceChurchId||sourceChurchId===churchId)throw new Error("Select a backup from a different church workspace.");

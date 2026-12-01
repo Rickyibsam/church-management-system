@@ -5,7 +5,7 @@ import { supabase } from "../lib/supabase";
 type TeamRow={id:string;user_id:string;role:string;status:string;branch_id:string|null;profiles?:{display_name:string|null;username?:string|null}|null};
 type Permission={id?:string;church_id:string;church_member_id:string;module_key:string;action_key:string;allowed:boolean};
 const roles=["admin","branch_admin","pastor","accountant","secretary","ministry_leader","staff","volunteer","member"];
-const modules=[["members","Members"],["families","Families"],["branches","Branches"],["certificates","Certificates"],["certificate_documents","Certificate documents"],["member_documents","Member documents"],["attendance","Attendance"],["services","Services"],["events","Events"],["ministries","Ministries"],["pastoral","Pastoral care"],["accounts","Accounting"],["expenses","Expenses"],["donations","Donations"],["budgets","Budgets"],["assets","Assets"],["inventory","Inventory"]] as const;
+const modules=[["members","Members"],["families","Families"],["branches","Branches"],["certificates","Certificates"],["certificate_documents","Certificate documents"],["member_documents","Member documents"],["attendance","Attendance"],["services","Services"],["events","Events"],["ministries","Ministries"],["pastoral","Pastoral care"],["sunday_school","Sunday School"],["sunday_school_safety","Sunday School Safeguarding"],["welfare","Widows Support & Welfare"],["accounts","Accounting"],["expenses","Expenses"],["donations","Donations"],["budgets","Budgets"],["assets","Assets"],["inventory","Inventory"]] as const;
 const actions=["view","create","edit","delete","approve","issue"] as const;
 
 export default function TeamManagement({churchId}:{churchId:string|null}){
@@ -109,6 +109,9 @@ export default function TeamManagement({churchId}:{churchId:string|null}){
   if(["accounts","finance","expenses","donations","budgets"].includes(moduleKey))return (["accountant","finance"].includes(role)&&basic)||(["accountant","finance"].includes(role)&&approveAction);
   if(["assets","inventory"].includes(moduleKey))return (["staff","accountant","finance","secretary"].includes(role)&&basic)||(["accountant","finance","pastor"].includes(role)&&(deleteAction||approveAction));
   if(moduleKey==="pastoral")return role==="pastor"&&basic;
+  if(moduleKey==="sunday_school")return ["pastor","secretary","ministry_leader","staff","volunteer"].includes(role)&&basic || ["pastor","secretary"].includes(role)&&deleteAction;
+  if(moduleKey==="sunday_school_safety")return ["pastor","secretary"].includes(role)&&basic || role==="pastor"&&deleteAction;
+  if(moduleKey==="welfare")return ["pastor","accountant","finance"].includes(role)&&basic || ["pastor","accountant"].includes(role)&&(approveAction||deleteAction);
   return false;
  }
  function isAllowed(member:TeamRow,moduleKey:string,actionKey:string){

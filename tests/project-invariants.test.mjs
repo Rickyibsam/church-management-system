@@ -11,10 +11,10 @@ test("all navigation keys are typed and have an access rule or an explicit publi
   const navBlock = app.match(/const nav:[\s\S]*?=\s*\[([\s\S]*?)\];/);
   assert.ok(navBlock, "main navigation declaration exists");
   const navKeys = [...navBlock[1].matchAll(/key:\s*"([^"]+)"/g)].map((match) => match[1]);
-  const typeKeys = [...types.matchAll(/"([A-Za-z][A-Za-z0-9]*)"/g)].map((match) => match[1]);
+  const typeKeys = [...types.matchAll(/"([A-Za-z][A-Za-z0-9_]*)"/g)].map((match) => match[1]);
   const permissionBlock = app.match(/const moduleChecks:[\s\S]*?=\s*\{([\s\S]*?)\};/);
   assert.ok(permissionBlock, "per-user module permission map exists");
-  const checkedKeys = [...permissionBlock[1].matchAll(/^\s*([A-Za-z][A-Za-z0-9]*):\s*\[/gm)].map((match) => match[1]);
+  const checkedKeys = [...permissionBlock[1].matchAll(/^\s*([A-Za-z][A-Za-z0-9_]*):\s*\[/gm)].map((match) => match[1]);
   const exceptions = new Set(["dashboard", "team", "settings", "notifications", "support", "reports"]);
   for (const key of navKeys) {
     assert.ok(typeKeys.includes(key), `ModuleKey must include ${key}`);
@@ -84,4 +84,29 @@ test("browser source never includes a Supabase service-role secret", () => {
     const content = read(join("src", file));
     assert.doesNotMatch(content, /SUPABASE_SERVICE_ROLE_KEY/);
   }
+});
+
+test("Sunday School and welfare records are tenant-scoped, permission-checked and audited", () => {
+ const migration=read("supabase/migrations/20261201072616_sunday_school_and_widows_welfare_foundation.sql");
+ const hardening=read("supabase/migrations/20261201072630_secure_sunday_school_and_welfare_links.sql");
+ for(const table of ["sunday_school_classes","sunday_school_students","sunday_school_student_safety","sunday_school_sessions","sunday_school_attendance","welfare_beneficiaries","welfare_assistance","welfare_fund_transactions"]) {
+  assert.ok(migration.includes(table));
+  assert.ok(migration.includes("private.has_church_permission"));
+  assert.ok(migration.includes("create trigger %I"));
+ }
+ assert.ok(migration.includes("sync_sunday_school_student_member"));
+ assert.ok(hardening.includes("validate_church_module_relations"));
+ assert.ok(hardening.includes("confidential_notes"));
+ const access=read("supabase/migrations/20261201072638_branch_scoped_sunday_school_and_welfare_approvals.sql");
+ assert.ok(access.includes("has_church_branch_permission"));
+ assert.ok(access.includes("guard_welfare_assistance_transition"));
+ assert.ok(access.includes("guard_welfare_disbursement"));
+ assert.ok(access.includes("guard_sunday_school_attendance_safeguarding"));
+});
+test("new modules are included in version 6 backup export and restore", () => {
+ const backup=read("src/components/ChurchDataBackup.tsx");
+ assert.ok(backup.includes("version:6"));
+ for(const table of ["sunday_school_classes","sunday_school_students","sunday_school_student_safety","sunday_school_sessions","sunday_school_attendance","welfare_beneficiaries","welfare_assistance","welfare_fund_transactions"]) assert.ok(backup.includes('"'+table+'"'));
+ const migration=read("supabase/migrations/20261201072616_sunday_school_and_widows_welfare_foundation.sql");
+ assert.ok(migration.includes("restore_church_backup_impl"));
 });
