@@ -32,7 +32,7 @@ create table if not exists public.sunday_school_students (
  allergies_or_medical_notes text,
  consent_status text not null default 'pending' check(consent_status in ('pending','granted','declined')),
  photo_permission boolean not null default false,
- pickup_authorized_people text[] not null default '{}',
+ pickup_authorized_people text not null default '',
  enrollment_status text not null default 'active' check(enrollment_status in ('active','inactive','transferred')),
  created_at timestamptz not null default now(),
  unique(church_id,id)
@@ -192,3 +192,53 @@ values
  ('sunday_school','Sunday School','Ministry','Baby',true,95),
  ('welfare','Widows Support & Welfare','Care','HeartHandshake',true,145)
 on conflict(module_key) do update set label=excluded.label,group_name=excluded.group_name,icon_name=excluded.icon_name,is_active=true,sort_order=excluded.sort_order,updated_at=now();
+
+-- Keep linked students as a single source of truth: copy identity fields from the
+-- existing member record and reject cross-church links.
+create or replace function private.sync_sunday_school_student_member()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare v_member public.members%rowtype;
+begin
+ if new.member_id is not null then
+  select * into v_member from public.members m where m.id=new.member_id and m.church_id=new.church_id;
+  if not found then raise exception 'The selected member does not belong to this church.'; end if;
+  new.first_name:=v_member.first_name;
+  new.last_name:=v_member.last_name;
+  new.date_of_birth:=v_member.date_of_birth;
+  new.gender:=v_member.gender;
+ end if;
+ return new;
+end;
+$$;
+revoke all on function private.sync_sunday_school_student_member() from public,anon,authenticated;
+drop trigger if exists sync_sunday_school_student_member on public.sunday_school_students;
+create trigger sync_sunday_school_student_member before insert or update of member_id,church_id,first_name,last_name,date_of_birth,gender
+on public.sunday_school_students for each row execute function private.sync_sunday_school_student_member();
+
+-- Extend the versioned, transactional church backup restore allowlist.
+do $$
+declare v_definition text; v_old text; v_new text;
+begin
+ select pg_get_functiondef('private.restore_church_backup_impl(uuid,jsonb)'::regprocedure) into v_definition;
+ v_old:='''church_services'',''ministries'',''ministry_members'',''church_events'',''attendance_records'',';
+ v_new:='''church_services'',''ministries'',''ministry_members'',''church_events'',''attendance_records'',''sunday_school_classes'',''sunday_school_students'',''sunday_school_sessions'',''sunday_school_attendance'',';
+ if position(v_new in v_definition)=0 then
+  if position(v_old in v_definition)=0 then raise exception 'Could not locate the backup restore table order for Sunday School.'; end if;
+  v_definition:=replace(v_definition,v_old,v_new);
+ end if;
+ v_old:='''pastoral_requests'',''pastoral_followups'',''financial_accounts''';
+ v_new:='''pastoral_requests'',''pastoral_followups'',''welfare_beneficiaries'',''welfare_assistance'',''welfare_fund_transactions'',''financial_accounts''';
+ if position(v_new in v_definition)=0 then
+  if position(v_old in v_definition)=0 then raise exception 'Could not locate the backup restore table order for welfare.'; end if;
+  v_definition:=replace(v_definition,v_old,v_new);
+ end if;
+ v_old:='p_snapshot->>''version''<>''5''';
+ v_new:='p_snapshot->>''version''<>''6''';
+ if position(v_new in v_definition)=0 then
+  if position(v_old in v_definition)=0 then raise exception 'Expected version 5 restore validation was not found.'; end if;
+  v_definition:=replace(v_definition,v_old,v_new);
+  v_definition:=replace(v_definition,'Unsupported backup format. Select a version 5 church backup.','Unsupported backup format. Select a version 6 church backup.');
+ end if;
+ execute v_definition;
+end $$;
