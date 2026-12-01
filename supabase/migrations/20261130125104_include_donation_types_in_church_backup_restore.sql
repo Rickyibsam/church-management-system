@@ -15,7 +15,7 @@ declare
     'church_branches','church_members','church_member_permissions','certificate_sequences',
     'chart_of_accounts','members','families','family_relationships','member_documents',
     'certificate_templates','certificate_document_requirements','certificates','certificate_attachments','certificate_history',
-    'church_services','ministries','ministry_members','church_events','attendance_records','sunday_school_classes','sunday_school_students','sunday_school_sessions','sunday_school_attendance',
+    'church_services','ministries','ministry_members','church_events','attendance_records','sunday_school_classes','sunday_school_students','sunday_school_student_safety','sunday_school_sessions','sunday_school_attendance',
     'pastoral_requests','pastoral_followups','welfare_beneficiaries','welfare_assistance','welfare_fund_transactions','financial_accounts','financial_budgets','financial_budget_lines',
     'journal_entries','journal_lines','donations','donation_types','expenses','donation_pledges','donation_pledge_allocations',
     'bank_reconciliation_items','church_assets','asset_maintenance','asset_depreciation_entries',
