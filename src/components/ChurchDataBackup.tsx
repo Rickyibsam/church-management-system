@@ -7,7 +7,7 @@ const BACKUP_TABLES = [
   "families","members","family_relationships","member_documents",
   "certificate_templates","certificate_document_requirements","certificates","certificate_attachments","certificate_history",
   "church_services","attendance_records","ministries","ministry_members","church_events",
-  "sunday_school_classes","sunday_school_students","sunday_school_sessions","sunday_school_attendance",
+  "sunday_school_classes","sunday_school_students","sunday_school_student_safety","sunday_school_sessions","sunday_school_attendance",
   "pastoral_requests","pastoral_followups",
   "welfare_beneficiaries","welfare_assistance","welfare_fund_transactions",
   "chart_of_accounts","financial_accounts","donations","donation_types","expenses","journal_entries","journal_lines",
