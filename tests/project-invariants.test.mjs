@@ -149,9 +149,10 @@ test("Support Portal configuration actions are backed by authenticated database 
   assert.match(fn, /platform_church_modules/);
   assert.match(fn, /platform_login_screen_settings/);
   assert.match(fn, /getPublicUrl\(path\)/);
-  assert.match(ui, /Turn OFF/);
-  assert.match(ui, /Turn ON/);
-  assert.match(ui, /OFF hides access but keeps its saved data/);
+  assert.match(ui, /Choose Church/);
+  assert.match(ui, /OFF hides the module for this church but does not delete its records/);
+  assert.match(ui, /catalog\.filter\(m=>m\.is_active\)\.map\(m=>/);
+  assert.doesNotMatch(ui, /Central Module Catalog/);
 });
 
 test("Support Owner church registration creates an isolated church and initial admin without exposing a public registration action", () => {
@@ -171,5 +172,7 @@ test("Church-wise module access loads on selection and saves each ON/OFF change 
   assert.match(ui, /toggleChurchModule\(module:Module,enabled:boolean\)/);
   assert.match(ui, /call\("set_church_modules",\{churchId,churchModules:\[\{module_key:module\.module_key,is_enabled:enabled\}\]\}\)/);
   assert.match(ui, /Changes save automatically when you switch a module ON or OFF/);
-  assert.match(ui, /catalog\.map\(m=>/);
+  assert.match(ui, /catalog\.filter\(m=>m\.is_active\)\.map\(m=>/);
+  assert.ok(ui.indexOf("Choose Church") < ui.indexOf("module-toggle-grid"), "church selection must appear before module toggles");
+  assert.doesNotMatch(ui, /Central Module Catalog/);
 });
