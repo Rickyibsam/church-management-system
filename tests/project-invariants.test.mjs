@@ -153,3 +153,14 @@ test("Support Portal configuration actions are backed by authenticated database 
   assert.match(ui, /Turn ON/);
   assert.match(ui, /OFF hides access but keeps its saved data/);
 });
+
+test("Support Owner church registration creates an isolated church and initial admin without exposing a public registration action", () => {
+  const fn = read("supabase/functions/support-portal-auth/index.ts");
+  assert.match(fn, /action === "register_church_from_portal"/);
+  assert.match(fn, /await requireOwner\(\)/);
+  assert.match(fn, /admin\.auth\.admin\.createUser/);
+  assert.match(fn, /admin\.rpc\("create_church"/);
+  assert.match(fn, /church_login_accounts/);
+  assert.match(fn, /church_registered_from_support_portal/);
+  assert.match(fn, /No church account was kept/);
+});

@@ -30,6 +30,7 @@ Deno.serve(async (req) => {
 
   let body: {
     action?: string; username?: string; password?: string; setupKey?: string; churchCode?: string;
+    churchName?: string; churchEmail?: string; countryCode?: string; timezone?: string;
     churchId?: string; status?: string; targetUserId?: string; newPassword?: string; backupId?: string; planName?: string;
     monthlyFee?: number; currencyCode?: string; billingCycle?: string;
     frequency?: string; runTime?: string; timezone?: string; retentionCount?: number;
@@ -247,6 +248,97 @@ Deno.serve(async (req) => {
       details: input.details ?? {}
     });
     if (error) throw new Error("The operation was completed, but its audit record could not be saved. Contact platform support.");
+  }
+
+  if (action === "register_church_from_portal") {
+    const churchName = String(body.churchName ?? "").trim();
+    const churchEmail = String(body.churchEmail ?? "").trim().toLowerCase();
+    const username = String(body.username ?? "").trim();
+    const password = typeof body.password === "string" ? body.password : "";
+    const countryCode = String(body.countryCode ?? "PK").trim().toUpperCase();
+    const currencyCode = String(body.currencyCode ?? "PKR").trim().toUpperCase();
+    const timezone = String(body.timezone ?? (countryCode === "PK" ? "Asia/Karachi" : "UTC")).trim();
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(churchEmail);
+    let timezoneValid = true;
+    try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(new Date()); } catch { timezoneValid = false; }
+    if (!churchName || churchName.length > 160 || !emailValid || churchEmail.length > 254 ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$/.test(username) ||
+      password.length < 12 || password.length > 128 ||
+      !/^[A-Z]{2}$/.test(countryCode) || !/^[A-Z]{3}$/.test(currencyCode) ||
+      !timezoneValid || timezone.length > 80) {
+      return reply({ error: "Enter a valid church name, official email, username, password, country, currency and time zone." }, 400);
+    }
+
+    const authEmail = "u-" + crypto.randomUUID() + "@login.church360.invalid";
+    const { data: created, error: createError } = await admin.auth.admin.createUser({
+      email: authEmail,
+      password,
+      email_confirm: true,
+      user_metadata: { display_name: churchName, username }
+    });
+    if (createError || !created.user) return reply({ error: "Unable to create the initial Church Admin account." }, 400);
+
+    const { data: churchId, error: churchError } = await admin.rpc("create_church", {
+      p_owner_user_id: created.user.id,
+      p_legal_name: churchName,
+      p_display_name: churchName,
+      p_country_code: countryCode,
+      p_currency_code: currencyCode,
+      p_timezone: timezone
+    });
+    if (churchError || !churchId) {
+      await admin.auth.admin.deleteUser(created.user.id);
+      return reply({ error: "Church registration could not be completed." }, 400);
+    }
+
+    const { error: emailError } = await admin.from("churches").update({ email: churchEmail }).eq("id", churchId);
+    if (emailError) {
+      await admin.from("churches").delete().eq("id", churchId);
+      await admin.auth.admin.deleteUser(created.user.id);
+      return reply({ error: "Unable to save the official church email. No church account was kept." }, 400);
+    }
+
+    const { error: accountError } = await admin.from("church_login_accounts").insert({
+      church_id: churchId,
+      user_id: created.user.id,
+      username,
+      auth_email: authEmail,
+      created_by: created.user.id
+    });
+    if (accountError) {
+      await admin.from("churches").delete().eq("id", churchId);
+      await admin.auth.admin.deleteUser(created.user.id);
+      return reply({
+        error: accountError.code === "23505"
+          ? "This username is already in use for this church. Choose another username."
+          : "Unable to finish the initial Church Admin login setup. No church account was kept."
+      }, 400);
+    }
+
+    const { data: church, error: lookupError } = await admin.from("churches").select("church_code").eq("id", churchId).single();
+    if (lookupError || !church?.church_code) {
+      await admin.from("churches").delete().eq("id", churchId);
+      await admin.auth.admin.deleteUser(created.user.id);
+      return reply({ error: "The Church ID could not be confirmed. Registration was rolled back." }, 500);
+    }
+
+    let auditWarning = false;
+    try {
+      await writeSupportAudit({
+        action: "church_registered_from_support_portal",
+        churchId,
+        targetUserId: created.user.id,
+        targetLabel: church.church_code,
+        details: { churchName, username, initialAdminCreated: true }
+      });
+    } catch { auditWarning = true; }
+
+    return reply({
+      churchId,
+      churchCode: church.church_code,
+      username,
+      message: "Church registered successfully." + (auditWarning ? " Warning: the Support Owner audit record could not be saved." : "")
+    });
   }
 
   if (action === "sync_module_catalog") {
