@@ -46,6 +46,7 @@ export default function SundaySchoolModule({churchId}:{churchId:string|null}) {
    {name:"lesson_title",label:"Lesson title"},{name:"teacher_member_id",label:"Teacher",lookup:{table:"members",labelField:"member_number"}},{name:"notes",label:"Lesson notes"}
   ]}/>
   <DataModule churchId={churchId} table="sunday_school_attendance" permissionModule="sunday_school" title="Attendance & safe collection" description="Record presence, late arrivals, check-in and authorized collection." fields={[
+   {name:"branch_id",label:"Branch",lookup:{table:"church_branches",labelField:"name"}},
    {name:"session_id",label:"Session",required:true,lookup:{table:"sunday_school_sessions",labelField:"session_date"}},
    {name:"student_id",label:"Student",required:true,lookup:{table:"sunday_school_students",labelField:"first_name"}},
    {name:"attendance_status",label:"Attendance status",options:["present","absent","late","excused"].map(x=>({value:x,label:x}))},
