@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "cf:dev": "npm run build && npx wrangler@latest dev",
     "cf:deploy": "npm run build && npx wrangler@latest deploy",
-    "test": "node --test"
+    "test": "node --test",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.57.4",
@@ -26,6 +27,7 @@
     "@vitejs/plugin-react": "4.3.4",
     "typescript": "5.7.3",
     "vite": "6.4.5",
-    "@types/qrcode": "1.5.5"
+    "@types/qrcode": "1.5.5",
+    "@playwright/test": "1.65.1"
   }
 }
