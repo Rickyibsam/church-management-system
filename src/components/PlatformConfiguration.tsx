@@ -12,7 +12,7 @@ const groups=["Overview","Administration","People","Records","Operations","Care"
 export default function PlatformConfiguration({churches,call,onRefresh,moduleCatalog}:Props){
  const [section,setSection]=useState<"modules"|"login"|"register">("modules"),[catalog,setCatalog]=useState<Module[]>([]),[assignments,setAssignments]=useState<Record<string,boolean>>({}),[churchId,setChurchId]=useState(""),[scope,setScope]=useState("global"),[settings,setSettings]=useState<Settings>(defaults);
  const [newKey,setNewKey]=useState(""),[newLabel,setNewLabel]=useState(""),[newGroup,setNewGroup]=useState("General"),[churchName,setChurchName]=useState(""),[churchEmail,setChurchEmail]=useState(""),[adminUsername,setAdminUsername]=useState(""),[adminPassword,setAdminPassword]=useState(""),[created,setCreated]=useState<{churchCode:string;username:string;password:string}|null>(null);
- const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
+ const [busy,setBusy]=useState(false),[savingModule,setSavingModule]=useState(""),[notice,setNotice]=useState(""),[error,setError]=useState("");
  async function load(church=churchId){
   setBusy(true);setError("");
   try{await call("sync_module_catalog",{moduleCatalog});const d=await call("module_configuration",church?{churchId:church}:{});setCatalog((d.catalog??[]).map((m:Module)=>({...m,is_active:m.is_active!==false})));setAssignments(Object.fromEntries((d.assignments??[]).map((x:{module_key:string;is_enabled:boolean})=>[x.module_key,x.is_enabled])));setSettings({...defaults,...(d.loginSettings??{}),...(scope==="church"?(d.churchLoginSettings??{}):{})});}
@@ -21,7 +21,20 @@ export default function PlatformConfiguration({churches,call,onRefresh,moduleCat
  useEffect(()=>{if(section!=="register")void load(churchId);},[churchId,section,scope]);
  const update=(key:string,value:unknown)=>setSettings(old=>({...old,[key]:value}));
  async function saveCatalog(){setBusy(true);setError("");try{await call("save_module_catalog",{moduleCatalog:catalog});setNotice("Central module catalog saved.");}catch(e){setError(e instanceof Error?e.message:"Could not save module catalog.");}finally{setBusy(false);}}
- async function saveAssignments(){if(!churchId){setError("Select a church first.");return;}setBusy(true);setError("");try{await call("set_church_modules",{churchId,churchModules:catalog.map(m=>({module_key:m.module_key,is_enabled:m.is_active&&assignments[m.module_key]!==false}))});setNotice("Module access saved for "+(churches.find(c=>c.id===churchId)?.church_code??"this church")+".");}catch(e){setError(e instanceof Error?e.message:"Could not save modules.");}finally{setBusy(false);}}
+ async function toggleChurchModule(module:Module,enabled:boolean){
+  if(!churchId||!module.is_active||savingModule)return;
+  const previous=assignments[module.module_key]!==false;
+  setAssignments(old=>({...old,[module.module_key]:enabled}));
+  setSavingModule(module.module_key);setError("");setNotice("");
+  try{
+   await call("set_church_modules",{churchId,churchModules:[{module_key:module.module_key,is_enabled:enabled}]});
+   const church=churches.find(c=>c.id===churchId);
+   setNotice(module.label+" turned "+(enabled?"ON":"OFF")+" for "+(church?.church_code??"the selected church")+".");
+  }catch(e){
+   setAssignments(old=>({...old,[module.module_key]:previous}));
+   setError(e instanceof Error?e.message:"Could not update module access.");
+  }finally{setSavingModule("");}
+ }
  function addModule(){const key=newKey.trim().toLowerCase().replace(/[^a-z0-9_-]/g,"-").replace(/^-+|-+$/g,"");if(!key||!newLabel.trim()){setError("Enter a module name and key.");return;}if(catalog.some(m=>m.module_key===key)){setError("That module key already exists.");return;}setCatalog(old=>[...old,{module_key:key,label:newLabel.trim(),group_name:newGroup,icon_name:"LayoutDashboard",is_active:true,sort_order:old.length*10+200}]);setNewKey("");setNewLabel("");setNotice("Catalog entry added. A working feature screen must also be added to Church360 code.");}
  async function saveLogin(){setBusy(true);setError("");try{await call("save_login_settings",{churchId:scope==="church"?churchId:"",settings});await load(churchId);setNotice("Login screen settings saved and connected to the live login page.");}catch(e){setError(e instanceof Error?e.message:"Could not save login settings.");}finally{setBusy(false);}}
  async function uploadWallpaper(file:File){if(!supabase)return;setBusy(true);setError("");try{const {data:d,error:e}=await supabase.functions.invoke("support-portal-auth",{body:{action:"create_login_asset_upload",fileName:file.name,mimeType:file.type,fileSize:file.size}});if(e||d?.error||!d?.path||!d?.token)throw new Error(d?.error||e?.message||"Unable to prepare upload.");const {error:up}=await supabase.storage.from("platform-branding").uploadToSignedUrl(d.path,d.token,file,{contentType:file.type,cacheControl:"3600"});if(up)throw up;update("backgroundPath",d.path);update("backgroundUrl",d.publicUrl+"?v="+Date.now());setNotice("Wallpaper uploaded. Save settings to publish. The image is stored permanently in the platform branding bucket.");}catch(e){setError(e instanceof Error?e.message:"Wallpaper upload failed.");}finally{setBusy(false);}}
@@ -44,8 +57,12 @@ export default function PlatformConfiguration({churches,call,onRefresh,moduleCat
     <p className="muted-note">A catalog entry does not create a new feature by itself. The module screen and its data logic must also exist in the Church360 application code.</p>
    </section>
    <section className="panel"><div className="panel-heading"><div><h3>Church-wise Module Access</h3><p>Choose a church, then turn each module ON or OFF for that church. OFF hides access but keeps its saved data.</p></div></div><label>Choose Church</label><select className="field" value={churchId} onChange={e=>setChurchId(e.target.value)}><option value="">Select church</option>{churches.map(c=><option key={c.id} value={c.id}>{c.church_code} — {c.display_name}</option>)}</select>
-    {churchId&&<div className="module-toggle-grid">{catalog.filter(m=>m.is_active).map(m=><label key={m.module_key} className="module-toggle"><span><b>{m.label}</b><small>{m.group_name}</small></span><span className={assignments[m.module_key]!==false?"module-state enabled":"module-state disabled"}>{assignments[m.module_key]!==false?"ON":"OFF"}</span><input type="checkbox" aria-label={m.label+" module access"} checked={assignments[m.module_key]!==false} onChange={e=>setAssignments(old=>({...old,[m.module_key]:e.target.checked}))}/></label>)}</div>}
-    <div className="modal-actions"><button className="primary-button" disabled={busy||!churchId} onClick={()=>void saveAssignments()}><Save size={14}/> Save modules for this church</button></div>
+    {!churchId&&<p className="muted-note">Select a church above. Its module list will load automatically.</p>}
+    {churchId&&busy&&<p className="muted-note">Loading modules for the selected church…</p>}
+    {churchId&&!busy&&<><div className="module-access-summary"><b>{churches.find(c=>c.id===churchId)?.church_code??"Selected church"}</b><span>{catalog.filter(m=>m.is_active&&assignments[m.module_key]!==false).length} of {catalog.filter(m=>m.is_active).length} available modules ON</span></div>
+     <div className="module-toggle-grid">{catalog.map(m=>{const enabled=m.is_active&&assignments[m.module_key]!==false;const saving=savingModule===m.module_key;return <label key={m.module_key} className="module-toggle"><span><b>{m.label}</b><small>{m.group_name}{!m.is_active?" · Disabled globally":""}</small></span><span className={enabled?"module-state enabled":"module-state disabled"}>{saving?"Saving…":m.is_active?(enabled?"ON":"OFF"):"GLOBAL OFF"}</span><input type="checkbox" aria-label={m.label+" module access"} checked={enabled} disabled={!m.is_active||Boolean(savingModule)} onChange={e=>void toggleChurchModule(m,e.target.checked)}/></label>})}</div>
+     <p className="muted-note">Changes save automatically when you switch a module ON or OFF. OFF hides the module for this church but does not delete its records. Modules disabled globally cannot be enabled for one church.</p>
+    </>}
    </section>
   </>}
   {section==="login"&&<section className="panel"><div className="panel-heading"><div><h3>Login Screen Appearance</h3><p>Set a platform default or a Church ID-specific override.</p></div><ImagePlus/></div>
