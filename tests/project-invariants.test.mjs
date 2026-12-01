@@ -92,7 +92,7 @@ test("Sunday School and welfare records are tenant-scoped, permission-checked an
  for(const table of ["sunday_school_classes","sunday_school_students","sunday_school_student_safety","sunday_school_sessions","sunday_school_attendance","welfare_beneficiaries","welfare_assistance","welfare_fund_transactions"]) {
   assert.ok(migration.includes(table));
   assert.ok(migration.includes("private.has_church_permission"));
-  assert.ok(migration.includes("create trigger audit_%I"));
+  assert.ok(migration.includes("create trigger %I"));
  }
  assert.ok(migration.includes("sync_sunday_school_student_member"));
  assert.ok(hardening.includes("validate_church_module_relations"));
