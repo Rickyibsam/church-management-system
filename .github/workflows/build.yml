@@ -23,6 +23,13 @@ jobs:
         run: npm audit --audit-level=moderate
       - name: Project invariant tests
         run: npm test
+      - name: Install Chromium for browser acceptance tests
+        run: npx playwright install --with-deps chromium
+      - name: Browser acceptance tests
+        env:
+          VITE_SUPABASE_URL: https://qgpvtvepneoixuropdlp.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_h6-M53x-pk6ib3-LjlsOOg_61-UU' }}
+        run: npm run test:e2e
       - name: Build production assets
         env:
           VITE_SUPABASE_URL: https://qgpvtvepneoixuropdlp.supabase.co
