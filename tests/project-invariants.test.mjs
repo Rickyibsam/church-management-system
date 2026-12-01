@@ -110,3 +110,16 @@ test("new modules are included in version 6 backup export and restore", () => {
  const migration=read("supabase/migrations/20261201072616_sunday_school_and_widows_welfare_foundation.sql");
  assert.ok(migration.includes("restore_church_backup_impl"));
 });
+
+
+test("dashboard does not disguise failed data loads as zero and keeps currencies separate", () => {
+  const app = read("src/App.tsx");
+  const dashboard = app.match(/function Dashboard\([\s\S]*?\n}\n\nfunction Certificates/);
+  assert.ok(dashboard, "dashboard component exists");
+  assert.match(dashboard[0], /setLoadError/);
+  assert.match(dashboard[0], /Unavailable/);
+  assert.match(dashboard[0], /currency_code/);
+  assert.match(dashboard[0], /donationTotals/);
+  assert.match(dashboard[0], /availableNav\.some/);
+  assert.doesNotMatch(dashboard[0], /Development roadmap/);
+});
