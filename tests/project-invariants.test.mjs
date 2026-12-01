@@ -164,3 +164,12 @@ test("Support Owner church registration creates an isolated church and initial a
   assert.match(fn, /church_registered_from_support_portal/);
   assert.match(fn, /No church account was kept/);
 });
+ 
+test("Church-wise module access loads on selection and saves each ON/OFF change immediately", () => {
+  const ui = read("src/components/PlatformConfiguration.tsx");
+  assert.match(ui, /Select a church above\. Its module list will load automatically/);
+  assert.match(ui, /toggleChurchModule\(module:Module,enabled:boolean\)/);
+  assert.match(ui, /call\("set_church_modules",\{churchId,churchModules:\[\{module_key:module\.module_key,is_enabled:enabled\}\]\}\)/);
+  assert.match(ui, /Changes save automatically when you switch a module ON or OFF/);
+  assert.match(ui, /catalog\.map\(m=>/);
+});
