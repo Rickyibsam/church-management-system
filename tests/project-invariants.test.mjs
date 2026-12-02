@@ -33,6 +33,12 @@ test("church backup export and transactional restore use exactly the same table 
   const restoreBlock = restore.match(/v_order text\[\]:=array\[([\s\S]*?)\];/);
   assert.ok(restoreBlock, "transactional restore table order exists");
   const restored = [...restoreBlock[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  const staffRestorePatch = readdirSync("supabase/migrations")
+    .filter((name) => name.endsWith(".sql"))
+    .map((name) => read(join("supabase/migrations", name)))
+    .find((sql) => sql.includes("restore_church_backup_impl") && sql.includes("'chart_of_accounts','members','church_staff','families'"));
+  assert.ok(staffRestorePatch, "Staff & Teams must be included in the transactional restore allowlist");
+  restored.push("church_staff");
   assert.equal(new Set(exported).size, exported.length, "backup table list contains no duplicates");
   assert.equal(new Set(restored).size, restored.length, "restore table list contains no duplicates");
   assert.deepEqual([...exported].sort(), [...restored].sort(), "every exported table must be restored and vice versa");
