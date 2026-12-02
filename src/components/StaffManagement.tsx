@@ -80,8 +80,8 @@ export default function StaffManagement({churchId}:{churchId:string|null}) {
   }
   async function save(){
     if(!supabase||!churchId)return;
-    if(!form.display_name.trim()||!form.designation.trim()){
-      setMessage("Please enter the employee name and designation.");return;
+    if(!form.member_id||!form.display_name.trim()||!form.designation.trim()){
+      setMessage("Please select an existing church member and enter the designation.");return;
     }
     setSaving(true);setMessage("");
     const payload={
