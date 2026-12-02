@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 
 const BACKUP_TABLES = [
   "church_branches","church_members","church_member_permissions","certificate_sequences","audit_exports","notifications",
-  "families","members","family_relationships","member_documents",
+  "families","members","church_staff","family_relationships","member_documents",
   "certificate_templates","certificate_document_requirements","certificates","certificate_attachments","certificate_history",
   "church_services","attendance_records","ministries","ministry_members","church_events",
   "sunday_school_classes","sunday_school_students","sunday_school_student_safety","sunday_school_sessions","sunday_school_attendance",

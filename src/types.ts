@@ -1,5 +1,5 @@
 export type ModuleKey =
-  | "dashboard" | "churches" | "team" | "members" | "families" | "certificates"
+  | "dashboard" | "churches" | "team" | "staff" | "members" | "families" | "certificates"
   | "documents" | "attendance" | "ministries" | "events" | "pastoral"
   | "finance" | "donations" | "donationTypes" | "assets" | "reports" | "settings" | "notifications" | "support"
   | "sunday_school" | "welfare";

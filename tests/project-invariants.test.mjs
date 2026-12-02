@@ -33,6 +33,12 @@ test("church backup export and transactional restore use exactly the same table 
   const restoreBlock = restore.match(/v_order text\[\]:=array\[([\s\S]*?)\];/);
   assert.ok(restoreBlock, "transactional restore table order exists");
   const restored = [...restoreBlock[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  const staffRestorePatch = readdirSync("supabase/migrations")
+    .filter((name) => name.endsWith(".sql"))
+    .map((name) => read(join("supabase/migrations", name)))
+    .find((sql) => sql.includes("restore_church_backup_impl") && sql.includes("'chart_of_accounts','members','church_staff','families'"));
+  assert.ok(staffRestorePatch, "Staff & Teams must be included in the transactional restore allowlist");
+  restored.push("church_staff");
   assert.equal(new Set(exported).size, exported.length, "backup table list contains no duplicates");
   assert.equal(new Set(restored).size, restored.length, "restore table list contains no duplicates");
   assert.deepEqual([...exported].sort(), [...restored].sort(), "every exported table must be restored and vice versa");
@@ -175,4 +181,47 @@ test("Church-wise module access loads on selection and saves each ON/OFF change 
   assert.match(ui, /catalog\.filter\(m=>m\.is_active\)\.map\(m=>/);
   assert.ok(ui.indexOf("Choose Church") < ui.indexOf("module-toggle-grid"), "church selection must appear before module toggles");
   assert.doesNotMatch(ui, /Central Module Catalog/);
+});
+
+
+test("Staff & Teams requires a central member record and keeps employment details separate", () => {
+  const app = read("src/App.tsx");
+  const types = read("src/types.ts");
+  const ui = read("src/components/StaffManagement.tsx");
+  const migration = read("supabase/migrations/20261202092600_create_church_staff_register.sql");
+  assert.ok(app.includes('key: "staff", label: "Staff & Teams"'));
+  assert.ok(app.includes('staff: ["staff"]'));
+  assert.ok(app.includes('active === "staff" ? <StaffManagement'));
+  assert.match(types, /"staff"/);
+  assert.ok(ui.includes("Select existing church member *"));
+  assert.ok(ui.includes("Personal details are taken from the central member record"));
+  assert.ok(ui.includes("if(!form.member_id"));
+  assert.ok(ui.includes("member_id:form.member_id,"));
+  assert.ok(ui.includes('readOnly placeholder="Select a member above"'));
+  assert.ok(migration.includes("member_id uuid not null references public.members(id) on delete restrict"));
+  assert.ok(ui.includes('from("church_staff")'));
+  assert.ok(!ui.includes('from("members").insert'));
+  assert.ok(migration.includes("create table if not exists public.church_staff"));
+  assert.ok(migration.includes("church_staff_one_record_per_member"));
+  assert.ok(migration.includes("enable row level security"));
+  assert.ok(migration.includes("has_church_branch_permission"));
+  assert.ok(migration.includes("audit_church_staff_changes"));
+});
+
+
+test("Staff & Teams records are included in version 6 church backup and restore", () => {
+  const backup = read("src/components/ChurchDataBackup.tsx");
+  const migration = read("supabase/migrations/20261202092600_create_church_staff_register.sql");
+  assert.match(backup, /"members","church_staff","family_relationships"/);
+  assert.match(migration, /assert_church_backup_target_empty_impl/);
+  assert.match(migration, /restore_church_backup_impl/);
+  assert.match(migration, /'chart_of_accounts','members','church_staff','families'/);
+  assert.match(migration, /remap_church_backup_row/);
+});
+
+test("Staff & Teams permissions are configurable separately from user-account management", () => {
+  const team = read("src/components/TeamManagement.tsx");
+  assert.match(team, /\["staff","Staff & Teams"\]/);
+  assert.match(team, /moduleKey==="staff"\)return \["pastor","secretary"\]/);
+  assert.match(team, /"staff","certificates"/);
 });
