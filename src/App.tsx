@@ -565,6 +565,8 @@ function People({ kind, churchId }: { kind: "members" | "families"; churchId: st
   const [selectedFamilyId,setSelectedFamilyId] = useState<string|null>(null);
   const [familyMembersRefresh,setFamilyMembersRefresh] = useState(0);
   const [form,setForm] = useState<Record<string,string>>({});
+  const [showDocumentOptions,setShowDocumentOptions]=useState(false);
+  const [pendingDocuments,setPendingDocuments]=useState<Record<string,File|null>>({});
   const [message,setMessage] = useState("");
   const [saving,setSaving] = useState(false);
   const [loading,setLoading] = useState(true);
@@ -627,7 +629,7 @@ function People({ kind, churchId }: { kind: "members" | "families"; churchId: st
     const initial:Record<string,string>={};
     (family?familyFields:memberFields).forEach(([key])=>initial[key]="");
     if(!family){initial.membership_status="active";initial.joined_on=new Date().toISOString().slice(0,10);initial.relationship="member";initial.is_primary_contact="false";}
-    setFormMode(family?"family":"member");setForm(initial);setEditingId(null);setShow(true);
+    setFormMode(family?"family":"member");setForm(initial);setPendingDocuments({});setShowDocumentOptions(false);setEditingId(null);setShow(true);
   }
   function openNewForFamily(familyId:string){
     const initial:Record<string,string>={};
@@ -637,7 +639,7 @@ function People({ kind, churchId }: { kind: "members" | "families"; churchId: st
     initial.family_id=familyId;
     initial.relationship="child";
     initial.is_primary_contact="false";
-    setFormMode("member");setForm(initial);setEditingId(null);setShow(true);
+    setFormMode("member");setForm(initial);setPendingDocuments({});setShowDocumentOptions(false);setEditingId(null);setShow(true);
   }
   async function openEdit(row:Record<string,unknown>){
     const initial:Record<string,string>={};
@@ -650,7 +652,7 @@ function People({ kind, churchId }: { kind: "members" | "families"; churchId: st
         if(data){initial.relationship=String(data.relationship??"member");initial.is_primary_contact=String(data.is_primary_contact??false);}
       }
     }
-    setForm(initial);setEditingId(String(row.id));setShow(true);
+    setForm(initial);setPendingDocuments({});setShowDocumentOptions(false);setEditingId(String(row.id));setShow(true);
   }
   function change(key:string,value:string){setForm(old=>({...old,[key]:value}));}
   async function save(){
@@ -686,7 +688,30 @@ function People({ kind, churchId }: { kind: "members" | "families"; churchId: st
         if(relationshipError){setSaving(false);setMessage("Member saved, but old family link could not be removed: "+relationshipError.message);await load();return;}
       }
     }
-    setSaving(false);setShow(false);setEditingId(null);setMessage(savingFamily?"Family record saved.":"Member profile and family relationship saved.");if(family&&!savingFamily)setFamilyMembersRefresh(value=>value+1);await load();
+    const documentTypes=savingFamily
+      ? [{key:"cnic_front",label:"CNIC Front",type:"identity"},{key:"cnic_back",label:"CNIC Back",type:"identity"},{key:"government_birth",label:"Government Birth Certificate",type:"birth_record"},{key:"hospital_birth",label:"Hospital Birth Certificate / Birth Slip",type:"hospital_birth_record"},{key:"other",label:"Other Supporting Document",type:"other"}]
+      : [{key:"cnic_front",label:"CNIC Front",type:"identity"},{key:"cnic_back",label:"CNIC Back",type:"identity"},{key:"government_birth",label:"Government Birth Certificate",type:"birth_record"},{key:"hospital_birth",label:"Hospital Birth Certificate / Birth Slip",type:"birth_record"},{key:"other",label:"Other Supporting Document",type:"other"}];
+    const selectedDocs=documentTypes.filter(item=>pendingDocuments[item.key]);
+    if(selectedDocs.length){
+      const {data:userData}=await supabase.auth.getUser();
+      for(const item of selectedDocs){
+        const file=pendingDocuments[item.key]!;
+        if(file.size>10*1024*1024||!["application/pdf","image/jpeg","image/png"].includes(file.type)){
+          setSaving(false);setMessage(item.label+": only PDF, JPG or PNG up to 10 MB is allowed.");return;
+        }
+        const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+        const path=churchId+"/"+savedId+(savingFamily?"/family-documents/":"/member-documents/")+crypto.randomUUID()+"-"+safeName;
+        const {error:uploadError}=await supabase.storage.from("church-private-documents").upload(path,file,{contentType:file.type,upsert:false});
+        if(uploadError){setSaving(false);setMessage(item.label+" upload failed: "+uploadError.message+" Your record has been saved; you can retry from Documents.");return;}
+        const table=savingFamily?"family_documents":"member_documents";
+        const {error:metadataError}=await supabase.from(table).insert({
+          church_id:churchId,[savingFamily?"family_id":"member_id"]:savedId,document_type:item.type,
+          file_name:file.name,storage_path:path,mime_type:file.type,file_size_bytes:file.size,created_by:userData.user?.id??null
+        });
+        if(metadataError){setSaving(false);setMessage(item.label+" uploaded but its record could not be saved: "+metadataError.message);return;}
+      }
+    }
+    setSaving(false);setShow(false);setEditingId(null);setPendingDocuments({});setShowDocumentOptions(false);setMessage(savingFamily?"Family record saved.":"Member profile and family relationship saved.");if(family&&!savingFamily)setFamilyMembersRefresh(value=>value+1);await load();
   }
   async function archiveMember(row:Record<string,unknown>){
     if(!supabase||!churchId)return;
@@ -704,6 +729,14 @@ function People({ kind, churchId }: { kind: "members" | "families"; churchId: st
       <div className="form-full"><label>Church branch</label><select className="field" value={form.branch_id??""} onChange={e=>change("branch_id",e.target.value)}><option value="">Main / default branch</option>{branchOptions.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
       {(formMode==="family"?familyFields:memberFields).map(([key,label])=><div key={key} className={key==="address"||key==="notes"?"form-full":""}><label>{label}{(formMode==="member"&&["first_name","last_name"].includes(key))||key==="family_name"?" *":""}</label>{key==="gender"?<select className="field" value={form[key]??""} onChange={e=>change(key,e.target.value)}><option value="">Select</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="unspecified">Prefer not to say</option></select>:key==="membership_status"?<select className="field" value={form[key]??"active"} onChange={e=>change(key,e.target.value)}><option value="active">Active</option><option value="inactive">Inactive</option><option value="transferred">Transferred</option><option value="deceased">Deceased</option></select>:<input className="field" type={["date_of_birth","joined_on"].includes(key)?"date":"text"} value={form[key]??""} onChange={e=>change(key,e.target.value)}/>}</div>)}
       {formMode==="member"&&<><div className="form-full"><label>Family household</label><select className="field" value={form.family_id??""} onChange={e=>change("family_id",e.target.value)}><option value="">No family linked</option>{familyOptions.map(item=><option key={item.id} value={item.id}>{item.family_name} ({item.family_number})</option>)}</select></div>{!!form.family_id&&<><div><label>Family relationship</label><select className="field" value={form.relationship??"member"} onChange={e=>change("relationship",e.target.value)}>{["head","spouse","child","son","daughter","parent","grandparent","sibling","guardian","dependent","member","other"].map(item=><option key={item} value={item}>{item.replaceAll("_"," ")}</option>)}</select></div><div className="form-full"><label><input type="checkbox" checked={form.is_primary_contact==="true"} onChange={e=>change("is_primary_contact",String(e.target.checked))}/> Primary family contact</label></div></>}</>}
+    </div><div className="form-full" style={{marginTop:16}}>
+      <button type="button" className="secondary-button" onClick={()=>setShowDocumentOptions(value=>!value)}><Plus size={16}/> Add Document</button>
+      {showDocumentOptions&&<div className="panel" style={{marginTop:12}}>
+        <p>Optional documents — PDF, JPG or PNG, maximum 10 MB each.</p>
+        <div className="form-grid">
+          {[["cnic_front","CNIC Front"],["cnic_back","CNIC Back"],["government_birth","Government Birth Certificate"],["hospital_birth","Hospital Birth Certificate / Birth Slip"],["other","Other Supporting Document"]].map(([key,label])=><div key={key}><label>{label}</label><input className="field" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setPendingDocuments(old=>({...old,[key]:e.target.files?.[0]??null}))}/>{pendingDocuments[key]&&<small>{pendingDocuments[key]?.name}</small>}</div>)}
+        </div>
+      </div>}
     </div><div className="modal-actions"><button className="secondary-button" onClick={()=>setShow(false)}>Cancel</button><button className="primary-button" disabled={saving} onClick={()=>void save()}>{saving?"Saving...":editingId?"Update profile":"Save record"}</button></div></div>}
     <div className="panel">{loading?<div className="empty-state">Loading records...</div>:visible.length?<div className="records-table"><div className="record-row record-head"><span>{family?"Family":"Member"}</span><span>{family?"Family Code":"Registration no."}</span><span>Phone</span><span>{family?"Address":"Status"}</span><span>Actions</span></div>{visible.map(row=><div className="record-row" key={String(row.id)}><b>{family?String(row.family_name??""):[row.first_name,row.middle_name,row.last_name].filter(Boolean).join(" ")}</b><span>{String(family?row.family_number??"—":row.member_number??"—")}</span><span>{String(row.phone??"—")}</span><span>{String(family?row.address??"—":row.membership_status??"active")}</span><span className="record-actions">{canEdit&&<button className="icon-button" title="Edit" onClick={()=>openEdit(row)}><Settings size={15}/></button>}{family&&canViewFamily&&<button className="secondary-button" onClick={()=>setSelectedFamilyId(selectedFamilyId===String(row.id)?null:String(row.id))}>View family</button>}{!family&&<>{canViewDocuments&&<button className="secondary-button" onClick={()=>setSelectedMemberId(selectedMemberId===String(row.id)?null:String(row.id))}>Documents</button>}{canEdit&&<button className="secondary-button" onClick={()=>void archiveMember(row)} disabled={row.membership_status==="inactive"}>Archive</button>}</>}</span></div>)}</div>:<div className="empty-state"><Users/><b>{family?"No families registered":"No members registered"}</b><small>{churchId?"Add the first record to begin your register.":"Sign in and create a church workspace first."}</small></div>}</div>
     {!family&&canViewDocuments&&selectedMemberId&&churchId&&<MemberDocuments churchId={churchId} memberId={selectedMemberId}/>}
