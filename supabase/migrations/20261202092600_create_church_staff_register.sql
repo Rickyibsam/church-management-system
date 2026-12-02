@@ -3,7 +3,7 @@ create table if not exists public.church_staff (
   id uuid primary key default gen_random_uuid(),
   church_id uuid not null references public.churches(id) on delete cascade,
   branch_id uuid references public.church_branches(id) on delete set null,
-  member_id uuid references public.members(id) on delete set null,
+  member_id uuid not null references public.members(id) on delete restrict,
   staff_number text,
   display_name text not null check (length(btrim(display_name)) > 0),
   designation text not null check (length(btrim(designation)) > 0),
@@ -46,7 +46,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if new.member_id is not null and not exists (
+  if not exists (
     select 1 from public.members m where m.id=new.member_id and m.church_id=new.church_id
   ) then
     raise exception 'Linked member must belong to the same church.';
