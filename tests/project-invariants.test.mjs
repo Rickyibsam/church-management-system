@@ -176,3 +176,24 @@ test("Church-wise module access loads on selection and saves each ON/OFF change 
   assert.ok(ui.indexOf("Choose Church") < ui.indexOf("module-toggle-grid"), "church selection must appear before module toggles");
   assert.doesNotMatch(ui, /Central Module Catalog/);
 });
+
+
+test("Staff & Teams is a separate employee register with optional member linking", () => {
+  const app = read("src/App.tsx");
+  const types = read("src/types.ts");
+  const ui = read("src/components/StaffManagement.tsx");
+  const migration = read("supabase/migrations/20261202092600_create_church_staff_register.sql");
+  assert.match(app, /key: "staff", label: "Staff & Teams"/);
+  assert.match(app, /staff: \["staff"\]/);
+  assert.match(app, /active === "staff" \? <StaffManagement/);
+  assert.match(types, /"staff"/);
+  assert.match(ui, /Existing church member \(optional\)/);
+  assert.match(ui, /No new Member record is created here/);
+  assert.match(ui, /from\("church_staff"\)/);
+  assert.doesNotMatch(ui, /from\("members"\)\.insert/);
+  assert.match(migration, /create table if not exists public\.church_staff/);
+  assert.match(migration, /church_staff_one_record_per_member/);
+  assert.match(migration, /enable row level security/);
+  assert.match(migration, /has_church_branch_permission/);
+  assert.match(migration, /audit_church_staff_changes/);
+});
