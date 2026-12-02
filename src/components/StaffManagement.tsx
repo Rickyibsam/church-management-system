@@ -85,7 +85,7 @@ export default function StaffManagement({churchId}:{churchId:string|null}) {
     }
     setSaving(true);setMessage("");
     const payload={
-      church_id:churchId,staff_number:form.staff_number.trim()||null,member_id:form.member_id||null,
+      church_id:churchId,staff_number:form.staff_number.trim()||null,member_id:form.member_id,
       branch_id:form.branch_id||null,display_name:form.display_name.trim(),designation:form.designation.trim(),
       department:form.department.trim()||null,employment_type:form.employment_type,
       employment_status:form.employment_status,start_date:form.start_date||null,end_date:form.end_date||null,
@@ -117,8 +117,8 @@ export default function StaffManagement({churchId}:{churchId:string|null}) {
       <div className="panel-heading"><div><h3>{editingId?"Edit staff profile":"New staff profile"}</h3><p>Employment information is kept separately from church membership and login accounts.</p></div></div>
       <div className="form-grid">
         <div><label>Staff ID (optional)</label><input className="field" value={form.staff_number} onChange={e=>change("staff_number",e.target.value)} placeholder="e.g. STF-001"/></div>
-        <div><label>Existing church member (optional)</label><select className="field" value={form.member_id} onChange={e=>selectMember(e.target.value)}><option value="">Not registered as a member</option>{members.map(member=><option key={member.id} value={member.id}>{[member.first_name,member.middle_name,member.last_name].filter(Boolean).join(" ")} · {member.member_number??"No member number"}</option>)}</select><small className="helper">Select an existing member to link the records. No new Member record is created here.</small></div>
-        <div className="form-full"><label>Employee / staff name *</label><input className="field" value={form.display_name} onChange={e=>change("display_name",e.target.value)} placeholder="Full name"/></div>
+        <div><label>Select existing church member *</label><select className="field" value={form.member_id} onChange={e=>selectMember(e.target.value)}><option value="">Select a registered member</option>{members.map(member=><option key={member.id} value={member.id}>{[member.first_name,member.middle_name,member.last_name].filter(Boolean).join(" ")} · {member.member_number??"No member number"}</option>)}</select><small className="helper">Staff must be selected from Members first. Personal details are taken from the central member record.</small></div>
+        <div className="form-full"><label>Employee / staff name *</label><input className="field" value={form.display_name} readOnly placeholder="Select a member above"/></div>
         <div><label>Designation *</label><input className="field" value={form.designation} onChange={e=>change("designation",e.target.value)} placeholder="Pastor, Administrator, Accountant..."/></div>
         <div><label>Department / Team</label><input className="field" value={form.department} onChange={e=>change("department",e.target.value)} placeholder="Pastoral, Finance, Worship..."/></div>
         <div><label>Church branch</label><select className="field" value={form.branch_id} onChange={e=>change("branch_id",e.target.value)}><option value="">Main / default branch</option>{branches.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
@@ -126,8 +126,8 @@ export default function StaffManagement({churchId}:{churchId:string|null}) {
         <div><label>Employment status</label><select className="field" value={form.employment_status} onChange={e=>change("employment_status",e.target.value)}>{statuses.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></div>
         <div><label>Start date</label><input className="field" type="date" value={form.start_date} onChange={e=>change("start_date",e.target.value)}/></div>
         <div><label>End date</label><input className="field" type="date" value={form.end_date} onChange={e=>change("end_date",e.target.value)}/></div>
-        <div><label>Phone</label><input className="field" value={form.phone} onChange={e=>change("phone",e.target.value)} placeholder="Contact number"/></div>
-        <div><label>Email (optional)</label><input className="field" type="email" value={form.email} onChange={e=>change("email",e.target.value)} placeholder="Staff contact email"/></div>
+        <div><label>Phone</label><input className="field" value={form.phone} readOnly placeholder="From member record"/></div>
+        <div><label>Email (optional)</label><input className="field" type="email" value={form.email} readOnly placeholder="From member record"/></div>
         <div className="form-full"><label>Notes</label><textarea className="field" rows={3} value={form.notes} onChange={e=>change("notes",e.target.value)} placeholder="Employment notes"/></div>
       </div>
       <div className="modal-actions"><button className="secondary-button" onClick={()=>setShowForm(false)}>Cancel</button><button className="primary-button" disabled={saving||!permissions.create&&!editingId||!permissions.edit&&Boolean(editingId)} onClick={()=>void save()}>{saving?"Saving...":editingId?"Update staff profile":"Save staff profile"}</button></div>
@@ -137,7 +137,7 @@ export default function StaffManagement({churchId}:{churchId:string|null}) {
       {loading?<div className="empty-state">Loading staff records...</div>:visible.length?<div className="records-table">
         <div className="record-row record-head"><span>Employee</span><span>Staff ID</span><span>Designation / Team</span><span>Branch</span><span>Status</span><span>Actions</span></div>
         {visible.map(row=><div className="record-row" key={row.id}>
-          <div><b>{row.display_name}</b><small>{row.member_id?<><Link2 size={12}/> Linked member · {row.member?.member_number??"Member record"}</>:<span>Staff-only record</span>}</small></div>
+          <div><b>{row.display_name}</b><small>{row.member_id?<><Link2 size={12}/> Linked member · {row.member?.member_number??"Member record"}</>:<span>Member-linked staff record</span>}</small></div>
           <span>{row.staff_number??"—"}</span><span>{row.designation}{row.department?" · "+row.department:""}</span>
           <span>{branches.find(item=>item.id===row.branch_id)?.name??"Main / default"}</span>
           <span>{row.employment_status.replaceAll("_"," ")}</span>
