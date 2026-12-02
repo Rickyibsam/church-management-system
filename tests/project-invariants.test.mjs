@@ -208,3 +208,10 @@ test("Staff & Teams records are included in version 6 church backup and restore"
   assert.match(migration, /'chart_of_accounts','members','church_staff','families'/);
   assert.match(migration, /remap_church_backup_row/);
 });
+
+test("Staff & Teams permissions are configurable separately from user-account management", () => {
+  const team = read("src/components/TeamManagement.tsx");
+  assert.match(team, /\["staff","Staff & Teams"\]/);
+  assert.match(team, /moduleKey==="staff"\)return \["pastor","secretary"\]/);
+  assert.match(team, /"staff","certificates"/);
+});
