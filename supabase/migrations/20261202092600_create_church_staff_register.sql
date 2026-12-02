@@ -192,3 +192,30 @@ for each row execute function private.audit_church_staff_change();
 insert into public.platform_module_catalog(module_key,label,group_name,icon_name,is_active,sort_order)
 values('staff','Staff & Teams','People','Briefcase',true,45)
 on conflict(module_key) do update set label=excluded.label,group_name=excluded.group_name,icon_name=excluded.icon_name,is_active=true,sort_order=excluded.sort_order,updated_at=now();
+
+
+-- Keep Staff & Teams included in the existing version 6 export/restore workflow.
+-- UUID references (member_id and branch_id) are remapped by remap_church_backup_row.
+do $backup_patch$
+declare
+  v_definition text;
+  v_old text;
+  v_new text;
+begin
+  select pg_get_functiondef('private.assert_church_backup_target_empty_impl(uuid)'::regprocedure)
+    into v_definition;
+  v_old := $old$'chart_of_accounts','members','families','family_relationships','member_documents',$old$;
+  v_new := $new$'chart_of_accounts','members','church_staff','families','family_relationships','member_documents',$new$;
+  if position(v_old in v_definition)=0 then
+    raise exception 'Staff backup target-empty allowlist patch point was not found.';
+  end if;
+  execute replace(v_definition,v_old,v_new);
+
+  select pg_get_functiondef('private.restore_church_backup_impl(uuid,jsonb)'::regprocedure)
+    into v_definition;
+  if position(v_old in v_definition)=0 then
+    raise exception 'Staff backup restore allowlist patch point was not found.';
+  end if;
+  execute replace(v_definition,v_old,v_new);
+end;
+$backup_patch$;
