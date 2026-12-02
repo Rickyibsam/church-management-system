@@ -46,7 +46,7 @@ export default function StaffManagement({churchId}:{churchId:string|null}) {
     setPermissions(Object.fromEntries(checks) as typeof permissions);
     const [staffResult,memberResult,branchResult]=await Promise.all([
       client.from("church_staff").select("id,staff_number,member_id,branch_id,display_name,designation,department,employment_type,employment_status,start_date,end_date,phone,email,notes,member:members(id,member_number,first_name,middle_name,last_name,phone,email)").eq("church_id",churchId).order("display_name"),
-      client.from("members").select("id,member_number,first_name,middle_name,last_name,phone,email").eq("church_id",churchId).eq("membership_status","active").order("first_name"),
+      client.from("members").select("id,member_number,first_name,middle_name,last_name,phone,email").eq("church_id",churchId).order("first_name"),
       client.from("church_branches").select("id,name").eq("church_id",churchId).order("name")
     ]);
     if(staffResult.error)setMessage("Unable to load staff records: "+staffResult.error.message);
