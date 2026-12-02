@@ -197,3 +197,14 @@ test("Staff & Teams is a separate employee register with optional member linking
   assert.match(migration, /has_church_branch_permission/);
   assert.match(migration, /audit_church_staff_changes/);
 });
+
+
+test("Staff & Teams records are included in version 6 church backup and restore", () => {
+  const backup = read("src/components/ChurchDataBackup.tsx");
+  const migration = read("supabase/migrations/20261202092600_create_church_staff_register.sql");
+  assert.match(backup, /"members","church_staff","family_relationships"/);
+  assert.match(migration, /assert_church_backup_target_empty_impl/);
+  assert.match(migration, /restore_church_backup_impl/);
+  assert.match(migration, /'chart_of_accounts','members','church_staff','families'/);
+  assert.match(migration, /remap_church_backup_row/);
+});
