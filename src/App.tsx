@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  Activity, Baby, Banknote, Bell, BookOpen, Building2, CalendarDays, MessageCircle, Tags,
+  Activity, Baby, Banknote, Bell, BookOpen, Building2, Briefcase, CalendarDays, MessageCircle, Tags,
   CheckCircle2, ChevronDown, Church, ClipboardList, FileBadge, FileText,
   FolderLock, HeartHandshake, Home, LayoutDashboard, LogOut,
   Menu, Package, Plus, Search, Settings, ShieldCheck, Users, Wallet, X
@@ -13,6 +13,7 @@ import DonationsModule from "./components/DonationsModule";
 import DonationTypesModule from "./components/DonationTypesModule";
 import DocumentReview from "./components/DocumentReview";
 import TeamManagement from "./components/TeamManagement";
+import StaffManagement from "./components/StaffManagement";
 import CertificatePrint from "./components/CertificatePrint";
 import CertificateVerify from "./components/CertificateVerify";
 import OperationsHub from "./components/OperationsHub";
@@ -29,6 +30,7 @@ const nav: { key: ModuleKey; label: string; icon: typeof Home; group: string }[]
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
   { key: "churches", label: "Churches & Branches", icon: Church, group: "Administration" },
   { key: "team", label: "Users & Permissions", icon: ShieldCheck, group: "Administration" },
+  { key: "staff", label: "Staff & Teams", icon: Briefcase, group: "People" },
   { key: "members", label: "Members", icon: Users, group: "People" },
   { key: "families", label: "Family Register", icon: HeartHandshake, group: "People" },
   { key: "certificates", label: "Certificates & Registers", icon: FileBadge, group: "Records" },
@@ -214,6 +216,7 @@ function App() {
       const role = String(membership.role);
       const moduleChecks: Record<string, string[]> = {
         churches: ["branches"],
+        staff: ["staff"],
         members: ["members"],
         families: ["families"],
         certificates: ["certificates"],
@@ -346,6 +349,7 @@ function App() {
           active === "certificates" ? <Certificates churchId={churchId} onNew={() => setCertOpen(true)} refresh={certificateRefresh}/> :
           active === "members" || active === "families" ? <People kind={active} churchId={churchId}/> :
           active === "team" ? <TeamManagement churchId={churchId}/> :
+          active === "staff" ? <StaffManagement churchId={churchId}/> :
           active === "churches" ? <DataModule churchId={churchId} table="church_branches" permissionModule="branches" title="Church Branches & Campuses" description="Manage campuses, branch contact details and locations for this church." fields={[{name:"name",label:"Branch name"},{name:"branch_code",label:"Branch code"},{name:"address",label:"Address"},{name:"phone",label:"Phone"},{name:"is_head_office",label:"Head office",type:"boolean",defaultValue:"false"}]}/> :
           active === "documents" ? <DocumentReview churchId={churchId}/> :
           active === "attendance" ? <OperationsHub churchId={churchId} kind="attendance"/> :
