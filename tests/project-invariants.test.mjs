@@ -184,7 +184,7 @@ test("Church-wise module access loads on selection and saves each ON/OFF change 
 });
 
 
-test("Staff & Teams is a separate employee register with optional member linking", () => {
+test("Staff & Teams requires a central member record and keeps employment details separate", () => {
   const app = read("src/App.tsx");
   const types = read("src/types.ts");
   const ui = read("src/components/StaffManagement.tsx");
@@ -194,7 +194,7 @@ test("Staff & Teams is a separate employee register with optional member linking
   assert.match(app, /active === "staff" \? <StaffManagement/);
   assert.match(types, /"staff"/);
   assert.match(ui, /Existing church member \(optional\)/);
-  assert.match(ui, /No new Member record is created here/);
+  assert.match(ui, /Personal details are taken from the central member record/);\n  assert.match(ui, /if\\(!form\\.member_id/);\n  assert.match(ui, /member_id:form\\.member_id,/);\n  assert.match(ui, /readOnly placeholder="Select a member above"/);\n  assert.match(migration, /member_id uuid not null references public\\.members\\(id\\) on delete restrict/);
   assert.match(ui, /from\("church_staff"\)/);
   assert.doesNotMatch(ui, /from\("members"\)\.insert/);
   assert.match(migration, /create table if not exists public\.church_staff/);
